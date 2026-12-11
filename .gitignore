@@ -1,0 +1,18 @@
+.env
+.venv/
+var/
+__pycache__/
+.pytest_cache/
+.playwright-cli/
+# Model weights are pinned in artifacts/models/manifest.json and fetched by scripts/bootstrap_assets.py
+artifacts/models/*/
+# Raw research workspace (large data, kept locally)
+agropilot-research/
+# Course handouts and local proposal copies (not ours to publish)
+/*.pdf
+# Source handbook PDFs; data/knowledge/handbook_pages.jsonl is rebuilt from their URLs
+data/knowledge/raw/
+# LaTeX build leftovers
+*.aux
+*.log
+*.out

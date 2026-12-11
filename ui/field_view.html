@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nisaba Tarla</title>
+<style>
+:root{
+  --bg:#f4f1ea; --card:#fffdf8; --ink:#25291f; --muted:#6c7064; --line:#e3ddd0;
+  --leaf:#3f7d3a; --leaf-soft:#e4efdc; --soil-dry:#d9b98a; --soil-ok:#9c7b56; --soil-wet:#5b7fa3;
+  --green-fruit:#7fb24a; --orange-fruit:#f0a23a; --red-fruit:#d6402b; --warn:#c9822a; --bad:#b8452f;
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#171a15;--card:#21251e;--ink:#eef0e8;--muted:#a3a89a;--line:#343a2f;--leaf-soft:#2a3a26;}
+}
+:root[data-theme="dark"]{--bg:#171a15;--card:#21251e;--ink:#eef0e8;--muted:#a3a89a;--line:#343a2f;--leaf-soft:#2a3a26;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:14px 16px 24px}
+header{display:flex;flex-wrap:wrap;gap:14px;align-items:stretch;justify-content:space-between;margin-bottom:14px}
+.title h1{margin:0;font-size:24px}
+.title p{margin:2px 0 0;color:var(--muted)}
+.weather{display:flex;gap:10px;flex-wrap:wrap}
+.wcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:8px 14px;min-width:92px;text-align:center}
+.wcard.now{display:flex;gap:12px;align-items:center;text-align:left;min-width:170px}
+.wcard .ico{font-size:28px;line-height:1.1}
+.wcard b{font-size:20px}
+.wcard small{display:block;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 330px;gap:16px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.card h2{margin:0 0 8px;font-size:16px}
+.field-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.toggle{display:flex;background:var(--bg);border-radius:999px;padding:3px;border:1px solid var(--line)}
+.toggle button{border:0;background:transparent;color:var(--ink);padding:6px 14px;border-radius:999px;font:inherit;cursor:pointer}
+.toggle button.on{background:var(--leaf);color:#fff}
+svg{width:100%;height:auto;display:block}
+.row-hit{cursor:pointer}
+.row-hit:hover .strip{stroke:var(--ink);stroke-width:2}
+.row-hit.sel .strip{stroke:var(--leaf);stroke-width:3.5}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;color:var(--muted);font-size:13px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+.tip{position:fixed;pointer-events:none;background:#1f2a1c;color:#fff;padding:10px 12px;border-radius:10px;font-size:13px;max-width:270px;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;transition:opacity .12s;z-index:9}
+.tip b{font-size:14px}
+.side{display:flex;flex-direction:column;gap:12px}
+.big{font-size:28px;font-weight:700}
+.sub{color:var(--muted);font-size:13px}
+.gauge{height:12px;border-radius:999px;background:linear-gradient(90deg,var(--soil-dry),var(--soil-ok) 45%,var(--soil-wet));position:relative;margin:10px 0 4px}
+.gauge span{position:absolute;top:-5px;width:4px;height:22px;background:var(--ink);border-radius:2px}
+.alert{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.alert:first-child{border-top:0}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none}
+.detail dl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 14px;margin:0}
+@media (max-width:640px){.detail dl{grid-template-columns:auto 1fr}}
+.detail dt{color:var(--muted)}
+.detail dd{margin:0;font-weight:600}
+.bar{display:flex;height:10px;border-radius:999px;overflow:hidden;margin-top:6px;background:var(--line)}
+.calc{margin-top:10px;padding:8px 10px;background:var(--bg);border-radius:10px;font-size:13px}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+.fc-title{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:600}
+.fc-title span{color:var(--muted);font-weight:400}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="tip" id="tip"></div>
+<script>
+const DATA = __NISABA_DATA__;
+const app = document.getElementById("app"), tip = document.getElementById("tip");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const nf = (x, d = 0) => (x ?? 0).toLocaleString("tr-TR", {minimumFractionDigits:d, maximumFractionDigits:d});
+const local = iso => { const m = /^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/.exec(iso || ""); return m ? {y:+m[1], mo:+m[2], d:+m[3], h:m[4], mi:m[5]} : null; };
+const AY = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+const GUN = ["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"];
+const dateTr = iso => { const t = local(iso); return t ? `${t.d} ${AY[t.mo-1]}` : "–"; };
+const dayDiff = (a, b) => { const x = local(a), y = local(b); return Math.round((Date.UTC(x.y,x.mo-1,x.d) - Date.UTC(y.y,y.mo-1,y.d)) / 864e5); };
+function aheadTr(iso){
+  const d = dayDiff(iso, DATA.as_of), t = local(iso), hm = `${t.h}:${t.mi}`;
+  return d === 0 ? `bugün ${hm}` : d === 1 ? `yarın ${hm}` : `${d} gün sonra ${hm}`;
+}
+function whenTr(iso){
+  const d = dayDiff(DATA.as_of, iso), t = local(iso);
+  const hm = `${t.h}:${t.mi}`;
+  return d === 0 ? `bugün ${hm}` : d === 1 ? `dün ${hm}` : `${d} gün önce`;
+}
+
+if (!DATA || !DATA.rows) {
+  app.innerHTML = `<div class="card empty">Tarla verisi alınamadı. API çalışıyor mu?</div>`;
+} else render();
+
+function render(){
+  const F = DATA.field, M = DATA.moisture, H = DATA.harvest, T = DATA.totals, rows = DATA.rows;
+  const thr = M.review_threshold_pct ?? 10;
+  const lo = thr - 1.5, hi = thr + 6;
+  const now = local(DATA.as_of);
+  app.innerHTML = `
+  <header>
+    <div class="title">
+      <h1>🍅 ${esc(F.name || "Tarlam")}</h1>
+      <p>${esc(F.cultivar || "")} · ${F.rows} karık × ${nf(F.row_length_m)} m · ${F.plants_per_row} bitki/karık · dikim ${dateTr(F.transplant_date)} · <b>${now.d} ${AY[now.mo-1]}, ${now.h}:${now.mi}</b></p>
+    </div>
+    <div class="weather" id="weather"></div>
+  </header>
+  <div class="grid">
+    <div class="card">
+      <div class="field-head">
+        <h2>Sanal tarla</h2>
+        <div class="toggle" id="mode"><button data-m="moisture" class="on">💧 Nem</button><button data-m="harvest">🍅 Hasat</button></div>
+      </div>
+      <svg id="field" role="img" aria-label="Tarla haritası"></svg>
+      <div class="legend" id="legend"></div>
+      <div class="detail" id="detail" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px"><h2>Karık seç</h2><div class="sub">Haritada bir karığın üzerine gel ya da tıkla.</div></div>
+    </div>
+    <div class="side">
+      <div class="card">
+        <h2>Toprak nemi</h2>
+        <div class="big" id="avgMoist"></div>
+        <div class="gauge"><span id="gaugeMark"></span></div>
+        <div class="sub" id="moistSub"></div>
+        <div id="fcBox" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"></div>
+      </div>
+      <div class="card">
+        <h2>Hasat</h2>
+        <div class="big">${!H.first_ripe_date ? "–" : H.days_to_first_ripe <= 0 ? "Hasat başladı" : "≈ " + dateTr(H.first_ripe_date)}</div>
+        <div class="sub">${H.days_to_first_ripe != null ? (H.days_to_first_ripe <= 0 ? `İlk olgunlar ≈ ${dateTr(H.first_ripe_date)}` : `İlk olgun hasada ~${H.days_to_first_ripe} gün`) : ""}${H.photo_samples && Math.abs(H.photo_offset_days || 0) >= 1 ? ` · ${H.photo_samples} fotoğrafa göre tarla sıcaklık takviminden ~${Math.abs(H.photo_offset_days)} gün ${H.photo_offset_days > 0 ? "önde" : "geride"}` : ""}</div>
+        <div class="bar" id="ripeBar"></div>
+        <div class="sub" style="margin-top:6px">Tarlada görünen: <b>≈ ${nf(T.total)} domates · ${nf(T.mass_range_kg[0])}–${nf(T.mass_range_kg[1])} kg</b></div>
+      </div>
+      <div class="card"><h2>Bugün dikkat</h2><div id="alerts"></div></div>
+    </div>
+  </div>`;
+  let mode = "moisture", selected = null;
+  const svg = document.getElementById("field"), NS = "http://www.w3.org/2000/svg";
+  const el = (n, a = {}, parent = svg) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); parent.appendChild(e); return e; };
+  const moistColor = m => {
+    if (m == null) return "#bbb";
+    const t = Math.max(0, Math.min(1, (m - lo) / (hi - lo)));
+    const a = t < .55 ? [217,185,138] : [156,123,86], b = t < .55 ? [156,123,86] : [91,127,163];
+    const u = t < .55 ? t / .55 : (t - .55) / .45;
+    return `rgb(${a.map((x, k) => Math.round(x + (b[k] - x) * u)).join(",")})`;
+  };
+  const STATE = {dry:["kuru", "--bad"], just_irrigated:["yeni sulandı", "--soil-wet"], ok:["normal", "--leaf"], unknown:["bilinmiyor", "--muted"]};
+  const share = r => { const t = r.fruit.total || 1; return {ripe: r.fruit.ripe / t, half: r.fruit.half_ripe / t}; };
+  const lastIrr = r => r.last_irrigation ? `${whenTr(r.last_irrigation.occurred_at)}, ${nf(r.last_irrigation.litres)} L${r.last_irrigation.rows ? (r.last_irrigation.rows.length > 1 ? ` (${r.last_irrigation.rows.length} karığa)` : "") : " (tüm tarla)"}` : "kayıt yok";
+
+  function draw(){
+    const n = rows.length, h = Math.max(18, Math.min(34, 440 / n)), gap = 4, top = 46;
+    const height = top + n * (h + gap) + 14;
+    svg.setAttribute("viewBox", `0 0 760 ${height}`);
+    svg.innerHTML = "";
+    el("rect", {x:6, y:6, width:748, height:height - 12, rx:18, fill:css("--leaf-soft"), stroke:css("--line"), "stroke-width":2});
+    el("text", {x:22, y:32, fill:css("--muted"), "font-size":13}).textContent = "Kuzey ↑";
+    el("text", {x:736, y:32, fill:css("--muted"), "font-size":13, "text-anchor":"end"}).textContent = `${nf(F.row_length_m)} m →`;
+    const icons = 20, x0 = 56, w = 650;
+    rows.forEach((r, i) => {
+      const y = top + i * (h + gap), cy = y + h / 2, s = share(r);
+      const g = el("g", {class:"row-hit" + (selected === r.row ? " sel" : "")});
+      el("text", {x:20, y:cy + 5, fill:css("--ink"), "font-size":13, "font-weight":600}, g).textContent = "K" + r.row;
+      el("rect", {class:"strip", x:x0, y, width:w, height:h, rx:8, fill: mode === "moisture" ? moistColor(r.moisture_pct) : "#a98a63", stroke:"transparent"}, g);
+      for (let k = 0; k < icons; k++) {
+        const cx = x0 + 18 + k * ((w - 36) / (icons - 1)), pr = Math.min(9, h / 3.6);
+        el("circle", {cx, cy, r:pr, fill:css("--leaf"), opacity:.9}, g);
+        if (mode === "harvest" && r.fruit.total > 0) {
+          const roll = ((k * 37 + r.row * 11) % 100) / 100;
+          const col = roll < s.ripe ? "--red-fruit" : roll < s.ripe + s.half ? "--orange-fruit" : "--green-fruit";
+          el("circle", {cx:cx + pr * .45, cy:cy + pr * .35, r:pr * .48, fill:css(col)}, g);
+          el("circle", {cx:cx - pr * .35, cy:cy - pr * .3, r:pr * .36, fill:css(roll < s.ripe * 1.5 ? "--orange-fruit" : "--green-fruit")}, g);
+        }
+      }
+      const marks = (r.notes.length ? "⚠️" : "") + (r.photos ? "📷" : "");
+      if (marks) el("text", {x:748, y:cy + 5, "font-size":13, "text-anchor":"end"}, g).textContent = marks;
+      if (mode === "harvest" && r.first_ripe) el("text", {x:x0 + w - 8, y:cy + 4, "font-size":11, fill:"#fff", "text-anchor":"end", "font-weight":600}, g).textContent = dateTr(r.first_ripe.date);
+      g.addEventListener("mousemove", e => showTip(e, r));
+      g.addEventListener("mouseleave", () => tip.style.opacity = 0);
+      g.addEventListener("click", () => { selected = r.row; draw(); showDetail(r); drawForecast(r); });
+    });
+    legend();
+  }
+  function showTip(e, r){
+    const [st] = STATE[r.moisture_state] || STATE.unknown, s = share(r);
+    tip.innerHTML = `<b>Karık ${r.row}</b><br>💧 Nem %${nf(r.moisture_pct, 1)} (${st})<br>🚿 Son sulama: ${lastIrr(r)}<br>${fcLine(r) ? "🔮 " + fcLine(r) + "<br>" : ""}🍅 ≈ ${nf(r.fruit.total)} domates, %${Math.round(s.ripe * 100)} olgun<br>📅 İlk hasat: ≈ ${r.first_ripe ? dateTr(r.first_ripe.date) : "–"}` +
+      r.notes.map(n => `<br>⚠️ ${esc(n.note)}`).join("");
+    tip.style.opacity = 1;
+    tip.style.left = Math.min(e.clientX + 14, innerWidth - 285) + "px";
+    tip.style.top = Math.min(e.clientY + 14, innerHeight - 150) + "px";
+  }
+  function showDetail(r){
+    const [st, col] = STATE[r.moisture_state] || STATE.unknown, s = share(r);
+    const ps = r.photo_samples || [];
+    let calc;
+    if (ps.length) {
+      const p = ps[0];
+      const unit = {truss:"salkım", plant:"bitki", meter:"metre"}[p.unit] || p.unit;
+      calc = `📷 Fotoğrafta ${nf(p.amount, p.amount % 1 ? 1 : 0)} ${unit}, ${p.count} domates, ${p.coloured} tanesi renk dönmüş (salkım başına ${nf(p.fruit_per_truss, 1)}); tek fotoğraf olduğu için tarla ortalamasıyla dengelendi → <b>${nf(r.fruit_per_truss, 1)}/salkım</b><br>× ${r.trusses_set} salkım/bitki × ${F.plants_per_row} bitki = <b>≈ ${nf(r.fruit.total + r.fruit.harvested)}</b>`;
+    } else {
+      calc = `Bu karığın fotoğrafı yok; ${r.fruit_per_truss_source === "average of photographed rows" ? "diğer karıkların ortalaması" : "varsayılan değer"} kullanıldı (${nf(r.fruit_per_truss, 1)}/salkım).<br>Daha iyi tahmin için 1–2 salkımın fotoğrafını çek.`;
+    }
+    document.getElementById("detail").innerHTML = `<h2>Karık ${r.row}</h2><dl>
+      <dt>Nem</dt><dd style="color:${css(col)}">%${nf(r.moisture_pct, 1)} · ${st}</dd>
+      <dt>Son sulama</dt><dd>${lastIrr(r)}</dd>
+      ${fcLine(r) ? `<dt style="grid-column:1">Tahmin</dt><dd style="grid-column:span 3">${fcLine(r)}</dd>` : ""}
+      <dt>Görünen meyve</dt><dd>≈ ${nf(r.fruit.total)} adet · ~${nf(r.mass_kg)} kg</dd>
+      <dt>Olgunluk</dt><dd>%${Math.round(s.ripe * 100)} olgun · %${Math.round(s.half * 100)} yarı olgun</dd>
+      <dt>İlk hasat</dt><dd>≈ ${r.first_ripe ? dateTr(r.first_ripe.date) : "–"}</dd>
+      <dt>Evre kaynağı</dt><dd>${r.stage_source === "temperature model" ? "sıcaklık takvimi" : (r.stage_source.startsWith("photo of this row") ? "bu karığın fotoğrafı" : "diğer karıkların fotoğrafları") + (Math.abs(r.photo_offset_days || 0) >= 1 ? ` (~${Math.abs(r.photo_offset_days)} gün ${r.photo_offset_days > 0 ? "önde" : "geride"})` : "")}</dd>
+      ${r.fruit.harvested ? `<dt>Toplanan</dt><dd>${nf(r.fruit.harvested)} adet</dd>` : ""}
+      <dt>Fotoğraf</dt><dd>${r.photos ? r.photos + " örnek" : "yok"}</dd>
+      ${r.notes.map(n => `<dt style="grid-column:1">Not</dt><dd style="grid-column:span 3">⚠️ ${esc(n.note)}</dd>`).join("")}
+      </dl><div class="calc">${calc}</div>`;
+  }
+  function legend(){
+    document.getElementById("legend").innerHTML = mode === "moisture"
+      ? `<span><i style="background:${moistColor(lo)}"></i>Kuru</span><span><i style="background:${moistColor((lo + hi) / 2)}"></i>Normal</span><span><i style="background:${moistColor(hi)}"></i>Islak</span><span>📷 fotoğraf var</span><span>⚠️ not var</span>`
+      : `<span><i style="background:${css("--green-fruit")}"></i>Ham</span><span><i style="background:${css("--orange-fruit")}"></i>Yarı olgun</span><span><i style="background:${css("--red-fruit")}"></i>Olgun</span><span>Tarih: karığın ilk olgun domatesi</span>`;
+  }
+  // side panels
+  const avg = M.field_pct;
+  const state = avg == null ? "veri yok" : M.dry_rows.length ? `${M.dry_rows.length} karık kuru` : "normal";
+  document.getElementById("avgMoist").innerHTML = avg == null ? "–" : `%${nf(avg, 1)} <span class="sub" style="font-size:15px;font-weight:600;color:${css(M.dry_rows.length ? "--bad" : "--leaf")}">${state}</span>`;
+  document.getElementById("gaugeMark").style.left = avg == null ? "0" : Math.max(0, Math.min(100, (avg - lo) / (hi - lo) * 100)) + "%";
+  const ch = M.change_24h;
+  document.getElementById("moistSub").innerHTML = `Kuru ← · → Islak` + (ch != null ? ` · son 24 saatte <b>${ch >= 0 ? "+" : "−"}${nf(Math.abs(ch), 1)} puan</b>` : "") + (M.sensor_status === "stale" ? " · ⚠️ sensör verisi eski" : "");
+  const FC = DATA.moisture_forecast;
+  function fcLine(r){
+    if (!FC || !r.forecast) return "";
+    if (r.moisture_state === "dry") return "şu an sınırın altında";
+    const f = r.forecast;
+    if (f.below_threshold_at) return `sulanmazsa ${aheadTr(f.below_threshold_at)} civarı sınıra iner`;
+    if (f.below_threshold_at_earliest) return `sulanmazsa en erken ${aheadTr(f.below_threshold_at_earliest)} sınıra inebilir`;
+    return `48 saat içinde sınıra inmiyor (≈ %${nf(f.end_pct, 1)})`;
+  }
+  function drawForecast(r){
+    const box = document.getElementById("fcBox");
+    if (!FC) { box.innerHTML = ""; return; }
+    const shift = r && r.moisture_pct != null && M.field_pct != null ? r.moisture_pct - M.field_pct : 0;
+    const pts = FC.field.map(p => ({t:p.time, a:p.p10 + shift, m:p.p50 + shift, b:p.p90 + shift}));
+    const now = (r ? r.moisture_pct : M.field_pct);
+    const vals = pts.flatMap(p => [p.a, p.b]).concat([thr, now]);
+    const ymin = Math.min(...vals) - .2, ymax = Math.max(...vals) + .2;
+    const W = 300, Hh = 96, padL = 4, padR = 4, n = pts.length;
+    const x = i => padL + (i + 1) / n * (W - padL - padR), y = v => 6 + (ymax - v) / (ymax - ymin) * (Hh - 20);
+    const band = pts.map((p, i) => `${x(i)},${y(p.b)}`).join(" ") + " " + pts.map((p, i) => `${x(n - 1 - i)},${y(pts[n - 1 - i].a)}`).join(" ");
+    const line = `${padL},${y(now)} ` + pts.map((p, i) => `${x(i)},${y(p.m)}`).join(" ");
+    const days = pts.map((p, i) => local(p.t).h === "00" ? `<line x1="${x(i)}" x2="${x(i)}" y1="4" y2="${Hh - 14}" stroke="${css("--line")}"/><text x="${x(i) + 3}" y="${Hh - 3}" font-size="10" fill="${css("--muted")}">${dateTr(p.t)}</text>` : "").join("");
+    const end = pts[n - 1].m;
+    box.innerHTML = `<div class="fc-title">${r ? "Karık " + r.row : "Tarla"} · sulanmazsa 48 saat <span>Chronos-2</span></div>
+      <svg viewBox="0 0 ${W} ${Hh}" style="margin-top:4px" role="img" aria-label="Nem tahmini">
+        ${days}
+        <line x1="0" x2="${W}" y1="${y(thr)}" y2="${y(thr)}" stroke="${css("--bad")}" stroke-dasharray="4 3"/>
+        <text x="${W - 2}" y="${y(thr) - 3}" font-size="10" text-anchor="end" fill="${css("--bad")}">kuruluk sınırı %${nf(thr, 1)}</text>
+        <polygon points="${band}" fill="${css("--soil-wet")}" opacity=".18"/>
+        <polyline points="${line}" fill="none" stroke="${css("--soil-wet")}" stroke-width="2"/>
+        <circle cx="${padL}" cy="${y(now)}" r="3" fill="${css("--ink")}"/>
+      </svg>
+      <div class="sub">Şimdi %${nf(now, 1)} → 48 saat sonra ≈ %${nf(end, 1)}${r ? "" : " · bir karığa tıkla"}. Gölge: olası aralık.</div>`;
+  }
+  const tot = T.total || 1;
+  document.getElementById("ripeBar").innerHTML = `<span style="width:${T.green / tot * 100}%;background:var(--green-fruit)"></span><span style="width:${T.half_ripe / tot * 100}%;background:var(--orange-fruit)"></span><span style="width:${T.ripe / tot * 100}%;background:var(--red-fruit)"></span>`;
+  const COLOR = {high:"--bad", medium:"--warn", low:"--leaf"};
+  const alertText = a => {
+    switch (a.kind) {
+      case "dry_soon": return `<b>Karık ${a.row}</b> — sulanmazsa ${aheadTr(a.at)} civarı kuruluk sınırına ${a.likely ? "iner" : "inebilir"}${a.likely ? "" : " (erken senaryo)"}.`;
+      case "dry": return `<b>Karık ${a.row} kuru</b> — nem %${nf(a.moisture_pct, 1)}, son sulama ${a.last_irrigation ? whenTr(a.last_irrigation.occurred_at) : "kayıtlı değil"}.`;
+      case "note": return `<b>Karık ${a.row}</b> — ${esc(a.note)}. Yaprağın yakın fotoğrafını çekip taratabilirsin.`;
+      case "rain": return `<b>Yağış geliyor</b> — önümüzdeki 3 günde ~${nf(a.rain_mm)} mm.`;
+      case "heat": return `<b>Sıcak günler</b> — sıcaklık ${nf(a.tmax_c)} °C'ye çıkıyor; sulamayı aksatma.`;
+      case "harvest": return a.days <= 0 ? `<b>Hasat başladı</b> — ilk olgun domatesler var.` : `<b>Hasat yaklaşıyor</b> — ilk olgunlar ~${a.days} gün içinde.`;
+      case "sensor": return `<b>Sensör</b> — veri akışı durmuş olabilir.`;
+      default: return esc(a.text);
+    }
+  };
+  document.getElementById("alerts").innerHTML = DATA.alerts.length
+    ? DATA.alerts.map(a => `<div class="alert"><span class="dot" style="background:${css(COLOR[a.level] || "--muted")}"></span><div>${alertText(a)}</div></div>`).join("")
+    : `<div class="sub">Şu an dikkat gerektiren bir şey yok. 👍</div>`;
+  const W = DATA.weather, ICON = {sun:"☀️", hot:"☀️", showers:"🌦️", rain:"🌧️"};
+  document.getElementById("weather").innerHTML = !W ? "" :
+    (W.now ? `<div class="wcard now"><span class="ico">${ICON[(W.days[0] || {}).icon] || "☀️"}</span><div><b>${nf(W.now.air_temperature_c)}°C</b><small>Şu an${W.now.relative_humidity_pct != null ? " · nem %" + W.now.relative_humidity_pct : ""}</small></div></div>` : "") +
+    W.days.map(d => { const t = local(d.date), wd = GUN[new Date(Date.UTC(t.y, t.mo - 1, t.d)).getUTCDay()];
+      return `<div class="wcard"><small>${dayDiff(d.date, DATA.as_of) === 0 ? "Bugün" : wd}</small><div class="ico">${ICON[d.icon] || "☀️"}</div><small>${nf(d.tmax_c)}° / ${nf(d.tmin_c)}°${d.rain_mm >= 0.3 ? " · " + nf(d.rain_mm, 1) + " mm" : ""}</small></div>`; }).join("");
+  document.querySelectorAll("#mode button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("on", x === b)); mode = b.dataset.m; draw();
+  });
+  draw();
+  const first = rows.find(r => r.moisture_state === "dry") || rows.find(r => r.notes.length);
+  drawForecast(null);
+  if (first) { selected = first.row; draw(); showDetail(first); drawForecast(first); }
+}
+</script>
+</body>
+</html>

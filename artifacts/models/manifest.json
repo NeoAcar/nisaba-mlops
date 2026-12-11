@@ -1,0 +1,80 @@
+{
+  "fruit_detector": {
+    "task": "Detect visible tomatoes (single class: tomato)",
+    "framework": "ultralytics",
+    "repo": "ParsaVictor/tomato-ripeness-yolo26",
+    "revision": "c9e792bf6e7908d305355b364a831ad1d622d8bb",
+    "license": "AGPL-3.0",
+    "files": {
+      "detector_yolo26s_best.pt": {
+        "repo_path": "weights/detector_yolo26s_best.pt",
+        "research_path": "tomato-validation/tomato_detector_alternate.pt",
+        "size": 20350469,
+        "sha256": "c73ef5906b9a5c67c788e30d211155c7e2ed0b9e00e7ef65bd826f39a56397cf"
+      }
+    }
+  },
+  "ripeness_classifier": {
+    "task": "Classify a cropped tomato as raw, half_ripe, ripe or rotten",
+    "framework": "ultralytics",
+    "repo": "ParsaVictor/tomato-ripeness-yolo26",
+    "revision": "c9e792bf6e7908d305355b364a831ad1d622d8bb",
+    "license": "AGPL-3.0",
+    "files": {
+      "ripeness_yolo26s-cls_best.pt": {
+        "repo_path": "weights/ripeness_yolo26s-cls_best.pt",
+        "research_path": "tomato-validation/ripeness_classifier.pt",
+        "size": 11036162,
+        "sha256": "22103a5659079ce2beaf6843a836baf0156ace7e1263fd90cf45807043d59fb4"
+      }
+    }
+  },
+  "leaf_disease": {
+    "task": "Screen a close-up leaf photo for PlantVillage disease classes",
+    "framework": "transformers",
+    "repo": "rodynaemad/plant-disease-dinov2-small",
+    "revision": "06ebf5e308e100fd000d738c42b059ebb5f58a16",
+    "license": "CC-BY-SA-4.0",
+    "files": {
+      "config.json": {
+        "repo_path": "config.json",
+        "research_path": "disease-model/config.json",
+        "size": 3943,
+        "sha256": "d25b5b7e0d596e35cde57d24f82f0c041b0c4568cc90ec281d92cba56f78a1fd"
+      },
+      "preprocessor_config.json": {
+        "repo_path": "preprocessor_config.json",
+        "research_path": "disease-model/preprocessor_config.json",
+        "size": 463,
+        "sha256": "b80c65122baf0c280beb8e3f48e52447f60be990411122fda205e779191b4738"
+      },
+      "model.safetensors": {
+        "repo_path": "model.safetensors",
+        "research_path": "disease-model/model.safetensors",
+        "size": 88368584,
+        "sha256": "faf2ac7e365aabcbfaf5cb31abf8c18b6f7f36355fc03edd6edee2c0a3afd6a4"
+      }
+    }
+  },
+  "moisture_forecaster": {
+    "task": "Forecast field soil moisture (zero-shot time-series forecasting with covariates)",
+    "framework": "chronos-forecasting",
+    "repo": "amazon/chronos-2",
+    "revision": "29ec3766d36d6f73f0696f85560a422f50e8498c",
+    "license": "Apache-2.0",
+    "files": {
+      "config.json": {
+        "repo_path": "config.json",
+        "research_path": "not-in-research/config.json",
+        "size": 1067,
+        "sha256": "ef1143bfdc9c0376d9a056eefca46cb4b1ec3d0ffacd541ff56feb40fb708031"
+      },
+      "model.safetensors": {
+        "repo_path": "model.safetensors",
+        "research_path": "not-in-research/model.safetensors",
+        "size": 477930472,
+        "sha256": "ddcda3c7508bf2528087723e98a20707cc04b7f370ae275a9fd88078ddba4f42"
+      }
+    }
+  }
+}

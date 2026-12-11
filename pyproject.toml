@@ -1,0 +1,14 @@
+[project]
+name = "nisaba"
+version = "1.0.0"
+description = "Smart agricultural monitoring for one tomato field (YZV 448E MLOps project)"
+requires-python = ">=3.11"
+readme = "README.md"
+
+[tool.setuptools]
+packages = ["nisaba", "nisaba.agent"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: loads the real pinned models (deselect with -m 'not slow')"]
+filterwarnings = ["ignore::DeprecationWarning"]

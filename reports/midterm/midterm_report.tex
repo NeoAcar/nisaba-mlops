@@ -1,0 +1,176 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=1.8cm,headheight=14pt]{geometry}
+\usepackage{fontspec}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+\setlist{nosep,leftmargin=1.2em}
+\setlength{\parskip}{2.5pt}
+\setlength{\parindent}{0pt}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Istanbul Technical University}
+\rhead{\small YZV 448E MLOps \quad Fall 2026}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+
+{\LARGE\bfseries Nisaba: Smart Monitoring for a Tomato Field}\\[2pt]
+{\large Midterm Report \quad\small December 11, 2026}\\[5pt]
+\begin{tabularx}{\textwidth}{@{}XXX@{}}
+Abdullah Vefa Yankın & \centering Emin Acar & \hfill Mustafa Kerem Bulut\\
+150220318 & \centering 150220316 & \hfill 150220303
+\end{tabularx}\\[2pt]
+Code: \url{https://github.com/NeoAcar/nisaba-mlops}
+
+\section*{1\quad Problem}
+A small tomato grower decides every day when to water which row, whether a leaf spot matters and when and how much
+to harvest. The evidence for these decisions is scattered: memory or a paper diary, a few phone photos, one soil
+sensor and a weather app. Counting models cannot see a whole row, and a generic chatbot does not know this field.
+Nisaba keeps a dated record of the field, runs pinned pretrained models on the grower's photos and sensor data, and
+shows the result as a \emph{digital twin}: a map of the rows with moisture, crop stage, estimated fruit and alerts,
+plus a Turkish-speaking assistant that answers only from tools and cites record IDs. The MLOps problem is to serve
+several off-the-shelf models reliably on a laptop, keep every number traceable to its inputs and model version, and
+detect when inputs drift, without any labelled data from the field itself.
+
+\section*{2\quad Data}
+\vspace{-4pt}
+\begin{table}[h]
+\small
+\begin{tabularx}{\textwidth}{@{}L{3.3cm}L{5.6cm}X@{}}
+\toprule
+Source & Size and use & Versioning / caveat\\
+\midrule
+Tomato ripeness dataset \cite{parsadata} (CC BY 4.0) & 16 of 8{,}497 photos, 165 boxes: detector evaluation and demo samples & HF revision pinned; sample manifest; same source as the detector\\
+PlantVillage leaves \cite{plantvillage} & 3 close-up leaves: leaf-screening check & lab backgrounds (domain shift)\\
+EcoIrrigate Kolkata \cite{ecoirrigate} & 10{,}656 readings at 15 min (Jan 5--Apr 25, 2025): soil moisture/temperature, air temperature & stored CSV with dictionary; timezone assumed; replayed by a field clock\\
+Open-Meteo ECMWF IFS \cite{openmeteo} & 58 archived forecast runs (Feb 20--Mar 20, 2025) & one JSON per run; a run is used only after its publication time\\
+Agricultural handbook & 2 public Turkish documents (TAGEM pest control, tomato/pepper diseases), 111 pages & page JSONL rebuilt by a script from the source URLs\\
+Pretrained models & YOLO26s detector + ripeness classifier \cite{parsamodel}, DINOv2-small leaf model \cite{dinoleaf}, Chronos-2 \cite{chronos2}; 0.6\,GB & Hugging Face revision + SHA-256 per file in a manifest; checked before loading\\
+Grower records & diary events, photos, analysis runs, corrections, conversations (SQLite) & append-only with correction history\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\vspace{-8pt}
+There is no labelled data from one real field that links photos, sensors and harvests, so we test system behaviour
+and clearly disclose the replay. \textbf{Versioning today}: models and evaluation samples are pinned by revision and
+checksum, weather runs are immutable files, and every analysis and estimate stores its model version, method version
+and input record IDs. \textbf{Planned}: DVC tracks \texttt{data/} and the model folder against a shared remote, so a
+commit fixes code, data and weights together.
+
+\section*{3\quad Pipeline}
+\textbf{Stages.} (1) \emph{Ingest}: chat, forms or photo upload through a FastAPI service that validates units, times and
+images and de-duplicates by SHA-256 and idempotency keys. (2) \emph{Store}: SQLite (WAL) for records, a job queue and
+logs. (3) \emph{Infer}: a separate worker claims jobs, runs the pinned vision models, retries with backoff and
+recovers stale jobs. (4) \emph{Model the field}: a rule-based digital twin combines records, sensors and photo
+results per row; Chronos-2 forecasts soil moisture. (5) \emph{Serve}: a Streamlit field map and an assistant
+(DeepSeek API \cite{deepseek}, 24 JSON-schema tools including handbook search). (6) \emph{Monitor}: latency, queue,
+worker heartbeat, LLM tokens, confidence against an offline baseline, grower correction rate, sensor freshness,
+exported at \texttt{/metrics}.
+
+\textbf{Tools.} Done: FastAPI, Streamlit, SQLite, pytest (59 tests), a model manifest, Docker Compose files and
+Prometheus metrics. Planned: \textbf{DVC} for data and weights; \textbf{MLflow} to log each evaluation and backtest run
+(model revision, method version, metrics), which today write JSON/Markdown reports; \textbf{GitHub Actions} running
+the fast test suite on every push (added with this report) and building the Docker images; a Compose deployment
+measured under concurrent requests.
+
+\section*{4\quad Progress so far}
+\textbf{Works.}
+\begin{itemize}
+\item \emph{End-to-end path}: UI $\rightarrow$ API $\rightarrow$ queue $\rightarrow$ worker $\rightarrow$ records
+  $\rightarrow$ assistant. Fault drills show retries, failure alerts, manual retry without duplicates, and data intact
+  after restarts.
+\item \emph{Fruit pipeline} on the 16-photo sample (IoU $\geq$ 0.5): precision 0.97, recall 0.96, count MAE 0.19 per
+  photo, CPU p50/p95 latency 129/222\,ms. Leaf screening is correct on 3/3 PlantVillage leaves, and a scene guard flags
+  fruit photos sent to the leaf model.
+\item \emph{Digital twin}: per-row moisture (sensor as field average, row-specific watering), crop stage from
+  degree-days, shifted per row when analysed photos show more or less coloured fruit, and fruit and kg from photos
+  labelled with their coverage (``this photo shows 2 trusses in row 5''), scaled by field geometry.
+\item \emph{Moisture forecast}: Chronos-2 is used zero-shot on the hourly sensor, with past watering and rain jumps removed so
+  the forecast means ``if nobody waters''. In a rolling backtest (51 origins, 48\,h horizon) its error is lower than
+  the baselines (Table~\ref{tab:bt}). It powers the ``row 8 may cross the threshold tomorrow 16:00'' alerts and an
+  assistant tool. A covariate with the forecast air temperature did not help (0.227), so it is off.
+\item \emph{Grounded answers}: handbook search (BM25 with Turkish normalisation) returns page citations. The assistant
+  shows its calculation chains and does not give pesticide doses.
+\end{itemize}
+
+\begin{table}[h]
+\small\centering
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+MAE (moisture points), windows without watering/rain & 1--48\,h & 6\,h & 24\,h & 48\,h\\
+\midrule
+Chronos-2, jumps removed (used) & \textbf{0.221} & \textbf{0.098} & 0.213 & \textbf{0.373}\\
+Repeat yesterday's drying & 0.250 & 0.127 & 0.215 & 0.410\\
+Persistence & 0.321 & 0.231 & 0.249 & 0.434\\
+\bottomrule
+\end{tabular}
+\caption{Soil-moisture backtest, Feb 21--Mar 18, 2025. The 10--90\,\% band covers 77\,\% of outcomes (68\,\% over Jan--Apr).}
+\label{tab:bt}
+\end{table}
+
+\vspace{-10pt}
+\textbf{Does not work yet / open issues.}
+\begin{itemize}
+\item DVC and MLflow are not set up, and the Docker images are written but not built or load-tested.
+\item The detector is evaluated on its own source collection, and there is no independent count check on our own photos.
+\item The forecast intervals are too narrow over the long window, and twin rules (row spread, ripening shape) are
+  assumptions, not calibrated physics.
+\item The scenario-based evaluation of the assistant (about 40 Turkish/English messages) and the drift study with
+  perturbed photos are still to do. There is no API authentication yet, and GPU inference is untested.
+\end{itemize}
+
+\section*{5\quad Graphical abstract (draft)}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\footnotesize,
+  box/.style={draw, rounded corners=3pt, align=center, inner sep=3pt, minimum width=2.6cm, minimum height=7mm, fill=white},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+\node[box] (photo) {Photos\\(``2 trusses, row 5'')};
+\node[box, below=2mm of photo] (diary) {Diary in chat\\(watering, harvest)};
+\node[box, below=2mm of diary] (sensor) {Soil sensor\\+ weather runs};
+\node[box, below=2mm of sensor] (book) {Handbook\\(111 pages)};
+\begin{scope}[on background layer]
+\node[draw=none, fill=orange!12, rounded corners, fit=(photo)(book), inner sep=4pt, label={[font=\small\bfseries]above:Problem}] (inp) {};
+\end{scope}
+\node[box, right=9mm of diary, yshift=-4mm] (api) {API + validation\\SQLite records};
+\node[box, below=2mm of api] (w) {Worker: YOLO26s,\\DINOv2 (pinned)};
+\node[box, above=2mm of api] (twin) {Digital twin\\+ Chronos-2};
+\node[box, below=2mm of w] (llm) {Assistant: 24 tools\\monitoring, tests};
+\begin{scope}[on background layer]
+\node[draw=none, fill=blue!8, rounded corners, fit=(twin)(llm), inner sep=4pt, label={[font=\small\bfseries]above:Pipeline}] (pipe) {};
+\end{scope}
+\node[right=9mm of pipe.east, anchor=west, inner sep=0] (shot) {\includegraphics[width=5.6cm]{field_screen.png}};
+\node[above=1mm of shot, font=\small\bfseries] {Outcome};
+\node[below=0mm of shot, align=center, text width=6cm, font=\scriptsize] {Row map with moisture, harvest timing and
+  ``row 7 is dry'' alerts; every number traceable to records and model versions};
+\draw[arr] (inp.east) -- (pipe.west);
+\draw[arr] (pipe.east) -- (shot.west);
+\end{tikzpicture}
+\end{figure}
+
+\vspace{-10pt}
+\begin{thebibliography}{99}
+\footnotesize\setlength{\itemsep}{0pt}
+\bibitem{parsadata} ParsaVictor. Tomato ripeness detection dataset. \url{https://huggingface.co/datasets/ParsaVictor/tomato-ripeness-detection}
+\bibitem{parsamodel} ParsaVictor. Tomato ripeness YOLO26, revision c9e792b. \url{https://huggingface.co/ParsaVictor/tomato-ripeness-yolo26}
+\bibitem{dinoleaf} rodynaemad. Plant disease DINOv2-small, revision 06ebf5e. \url{https://huggingface.co/rodynaemad/plant-disease-dinov2-small}
+\bibitem{chronos2} A.~F.~Ansari et al. Chronos-2: From univariate to universal forecasting. arXiv:2510.15821, 2025. Model revision 29ec376.
+\bibitem{plantvillage} PlantVillage dataset. \url{https://github.com/spMohanty/PlantVillage-Dataset}
+\bibitem{ecoirrigate} EcoIrrigate: Kolkata multi-sensor dataset, Mendeley Data. \url{https://data.mendeley.com/datasets/8x4v7yy3ds/1}
+\bibitem{openmeteo} Open-Meteo Single Runs API (ECMWF IFS). \url{https://open-meteo.com/en/docs/single-runs-api}
+\bibitem{deepseek} DeepSeek API documentation. \url{https://api-docs.deepseek.com/}
+\end{thebibliography}
+
+\end{document}

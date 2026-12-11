@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nisaba Tarla</title>
+<style>
+:root{
+  --bg:#f4f1ea; --card:#fffdf8; --ink:#25291f; --muted:#6c7064; --line:#e3ddd0;
+  --leaf:#3f7d3a; --leaf-soft:#e4efdc; --soil-dry:#d9b98a; --soil-ok:#9c7b56; --soil-wet:#5b7fa3;
+  --green-fruit:#7fb24a; --orange-fruit:#f0a23a; --red-fruit:#d6402b; --warn:#c9822a; --bad:#b8452f;
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#171a15;--card:#21251e;--ink:#eef0e8;--muted:#a3a89a;--line:#343a2f;--leaf-soft:#2a3a26;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+header{display:flex;flex-wrap:wrap;gap:14px;align-items:stretch;justify-content:space-between;margin-bottom:16px}
+.title h1{margin:0;font-size:24px}
+.title p{margin:2px 0 0;color:var(--muted)}
+.weather{display:flex;gap:10px;flex-wrap:wrap}
+.wcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;min-width:92px;text-align:center}
+.wcard.now{display:flex;gap:12px;align-items:center;text-align:left;min-width:200px}
+.wcard .ico{font-size:30px;line-height:1}
+.wcard b{font-size:20px}
+.wcard small{display:block;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 320px;gap:16px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.card h2{margin:0 0 8px;font-size:16px}
+.field-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.toggle{display:flex;background:var(--bg);border-radius:999px;padding:3px;border:1px solid var(--line)}
+.toggle button{border:0;background:transparent;color:var(--ink);padding:6px 12px;border-radius:999px;font:inherit;cursor:pointer}
+.toggle button.on{background:var(--leaf);color:#fff}
+svg{width:100%;height:auto;display:block}
+.row-hit{cursor:pointer}
+.row-hit:hover .strip{stroke:#2b2b2b;stroke-width:2}
+.row-hit.sel .strip{stroke:var(--leaf);stroke-width:3}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;color:var(--muted);font-size:13px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+.tip{position:fixed;pointer-events:none;background:#1f2a1c;color:#fff;padding:10px 12px;border-radius:10px;font-size:13px;max-width:260px;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;transition:opacity .12s;z-index:9}
+.tip b{font-size:14px}
+.side{display:flex;flex-direction:column;gap:12px}
+.big{font-size:28px;font-weight:700}
+.sub{color:var(--muted);font-size:13px}
+.gauge{height:12px;border-radius:999px;background:linear-gradient(90deg,var(--soil-dry),var(--soil-ok) 45%,var(--soil-wet));position:relative;margin:10px 0 4px}
+.gauge span{position:absolute;top:-5px;width:4px;height:22px;background:var(--ink);border-radius:2px}
+.alert{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.alert:first-of-type{border-top:0}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none}
+.detail dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}
+.detail dt{color:var(--muted)}
+.detail dd{margin:0;font-weight:600}
+.bar{display:flex;height:10px;border-radius:999px;overflow:hidden;margin-top:6px}
+.ask{display:flex;gap:8px;margin-top:10px}
+.ask input{flex:1;border:1px solid var(--line);border-radius:999px;padding:9px 14px;font:inherit;background:var(--bg);color:var(--ink)}
+.ask button{border:0;background:var(--leaf);color:#fff;border-radius:999px;padding:0 14px;font:inherit}
+.note{margin-top:14px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title">
+      <h1>🍅 Domates Serası</h1>
+      <p>New Girl · 12 karık × 40 m · dikim 10 Ocak · <b id="clock">1 Mart, 08:00</b></p>
+    </div>
+    <div class="weather" id="weather"></div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <div class="field-head">
+        <h2>Tarla haritası</h2>
+        <div class="toggle" id="mode">
+          <button data-m="moisture" class="on">💧 Nem</button>
+          <button data-m="harvest">🍅 Hasat</button>
+        </div>
+      </div>
+      <svg id="field" viewBox="0 0 760 520" role="img" aria-label="Tarla haritası"></svg>
+      <div class="legend" id="legend"></div>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <h2>Toprak nemi</h2>
+        <div class="big" id="avgMoist"></div>
+        <div class="gauge"><span id="gaugeMark"></span></div>
+        <div class="sub">Kuru ← · → Islak &nbsp;·&nbsp; son 24 saatte <b>−0,1 puan</b></div>
+      </div>
+      <div class="card">
+        <h2>Hasat</h2>
+        <div class="big">≈ 12 Mart</div>
+        <div class="sub">İlk olgun hasada ~11 gün (sıcaklık birikimi %91)</div>
+        <div class="bar" id="ripeBar"></div>
+        <div class="sub" style="margin-top:6px">Tarlada görünen: <b>≈ 4.800 domates · 560–640 kg</b></div>
+      </div>
+      <div class="card">
+        <h2>Bugün dikkat</h2>
+        <div id="alerts"></div>
+      </div>
+      <div class="card detail" id="detail">
+        <h2>Karık seç</h2>
+        <div class="sub">Haritada bir karığın üzerine gel ya da tıkla.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>Nisaba'ya sor</h2>
+    <div class="ask"><input placeholder="Örn. 7. karığı ne zaman sulamıştım?" aria-label="Soru"><button>🎙️</button><button>Gönder</button></div>
+  </div>
+  <p class="note">Prototip: sayılar örnek veridir. Gerçek sürümde veriler Nisaba'nın kayıtlarından, sensörlerden, hava tahmininden ve fotoğraf analizlerinden gelir.</p>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+// ---- Example data (the real page will receive this from the API) ----
+const weather = {
+  now:{icon:"☀️", temp:24, text:"Açık, rüzgar hafif", rain:0},
+  days:[{d:"Cmt",icon:"☀️",hi:31,lo:20},{d:"Paz",icon:"⛅",hi:29,lo:21},{d:"Pzt",icon:"🌦️",hi:26,lo:19,rain:4}]
+};
+const rows = Array.from({length:12}, (_, i) => {
+  const moist = [13.1,12.8,15.6,12.4,12.0,11.6,9.4,11.9,12.6,13.0,12.2,12.7][i];
+  const lastIrr = [ "dün 18:00, 90 L","dün 18:00, 90 L","bugün 07:30, 140 L","2 gün önce, 125 L","2 gün önce, 125 L","2 gün önce, 125 L","4 gün önce, 110 L","2 gün önce, 125 L","dün 18:00, 90 L","dün 18:00, 90 L","2 gün önce, 125 L","2 gün önce, 125 L"][i];
+  const fruit = [380,410,395,430,450,470,360,440,405,390,370,350][i];
+  const ripe = [0.06,0.08,0.07,0.10,0.12,0.15,0.05,0.11,0.09,0.08,0.06,0.05][i];
+  const half = [0.18,0.20,0.19,0.22,0.24,0.26,0.15,0.23,0.21,0.2,0.17,0.16][i];
+  const harvest = ["14 Mart","13 Mart","13 Mart","12 Mart","11 Mart","10 Mart","15 Mart","12 Mart","13 Mart","13 Mart","14 Mart","14 Mart"][i];
+  const photos = [2,1,1,2,0,1,1,0,1,0,1,0][i];
+  const note = i===6 ? "Alt yapraklarda kahverengi leke (gözlem #3)" : null;
+  return {id:i+1, moist, lastIrr, fruit, ripe, half, harvest, photos, note};
+});
+const alerts = [
+  {c:"var(--bad)", t:"<b>Karık 7 kuru</b> — nem %9,4, son sulama 4 gün önce."},
+  {c:"var(--warn)", t:"<b>Karık 7</b> — yaprakta leke kaydı var, fotoğraf çekip tarama yapılabilir."},
+  {c:"var(--leaf)", t:"<b>Önümüzdeki 3 gün</b> yağış az (Pzt 4 mm). Sıcaklık 31 °C'ye çıkıyor."}
+];
+
+// ---- Rendering ----
+const svg = document.getElementById("field"), tip = document.getElementById("tip");
+let mode = "moisture", selected = null;
+const NS = "http://www.w3.org/2000/svg";
+const el = (n, a = {}, parent = svg) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); parent.appendChild(e); return e; };
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function moistColor(m){ // 9 -> dry sand, 13 -> brown, 16 -> blue
+  const t = Math.max(0, Math.min(1, (m - 9) / 7));
+  const a = t < .55 ? [217,185,138] : [156,123,86], b = t < .55 ? [156,123,86] : [91,127,163];
+  const u = t < .55 ? t / .55 : (t - .55) / .45;
+  return `rgb(${a.map((x, k) => Math.round(x + (b[k] - x) * u)).join(",")})`;
+}
+function harvestColor(r){ const p = r.ripe + r.half * .5; return p > .22 ? css("--red-fruit") : p > .16 ? css("--orange-fruit") : css("--green-fruit"); }
+
+function draw(){
+  svg.innerHTML = "";
+  // greenhouse outline
+  el("rect", {x:8, y:8, width:744, height:504, rx:18, fill:css("--leaf-soft"), stroke:css("--line"), "stroke-width":2});
+  el("text", {x:24, y:34, fill:css("--muted"), "font-size":13}).textContent = "Kuzey ↑";
+  el("text", {x:680, y:34, fill:css("--muted"), "font-size":13}).textContent = "40 m →";
+  const top = 50, h = 34, gap = 4;
+  rows.forEach((r, i) => {
+    const y = top + i * (h + gap);
+    const g = el("g", {class:"row-hit" + (selected === r.id ? " sel" : "")});
+    el("text", {x:22, y:y + h/2 + 5, fill:css("--ink"), "font-size":13, "font-weight":600}, g).textContent = "K" + r.id;
+    el("rect", {class:"strip", x:56, y, width:670, height:h, rx:8, fill: mode === "moisture" ? moistColor(r.moist) : "#a98a63", stroke:"transparent"}, g);
+    // plants along the row: 20 icons, coloured by stage share
+    for (let k = 0; k < 20; k++) {
+      const cx = 74 + k * 33.5, cy = y + h/2;
+      el("circle", {cx, cy, r:9, fill:css("--leaf"), opacity:.9}, g);
+      const roll = ((k * 37 + r.id * 11) % 100) / 100;
+      const col = roll < r.ripe ? css("--red-fruit") : roll < r.ripe + r.half ? css("--orange-fruit") : css("--green-fruit");
+      el("circle", {cx:cx + 4, cy:cy + 3, r:4.2, fill: mode === "harvest" ? col : "rgba(255,255,255,.0)"}, g);
+      if (mode === "harvest") el("circle", {cx:cx - 3, cy:cy - 3, r:3.2, fill: roll < r.ripe * 1.6 ? css("--orange-fruit") : css("--green-fruit")}, g);
+    }
+    if (r.photos) el("text", {x:735, y:y + h/2 + 5, "font-size":14}, g).textContent = "📷";
+    if (r.note) el("text", {x:735, y:y + h/2 + 5, "font-size":14}, g).textContent = "⚠️";
+    g.addEventListener("mousemove", e => showTip(e, r));
+    g.addEventListener("mouseleave", () => tip.style.opacity = 0);
+    g.addEventListener("click", () => { selected = r.id; draw(); showDetail(r); });
+  });
+  legend();
+}
+function status(m){ return m < 10.5 ? ["kuru", css("--bad")] : m > 15 ? ["yeni sulanmış", css("--soil-wet")] : ["normal", css("--leaf")]; }
+function showTip(e, r){
+  const [s] = status(r.moist);
+  tip.innerHTML = `<b>Karık ${r.id}</b><br>💧 Nem %${r.moist.toFixed(1)} (${s})<br>🚿 Son sulama: ${r.lastIrr}<br>🍅 ≈ ${r.fruit} domates, ${Math.round(r.ripe*100)}% olgun<br>📅 Hasat: ≈ ${r.harvest}` + (r.note ? `<br>⚠️ ${r.note}` : "");
+  tip.style.opacity = 1;
+  const x = Math.min(e.clientX + 14, innerWidth - 280);
+  tip.style.left = x + "px"; tip.style.top = (e.clientY + 14) + "px";
+}
+function showDetail(r){
+  const [s, c] = status(r.moist);
+  const kg = Math.round(r.fruit * 0.118);
+  document.getElementById("detail").innerHTML = `<h2>Karık ${r.id}</h2><dl>
+    <dt>Nem</dt><dd style="color:${c}">%${r.moist.toFixed(1)} · ${s}</dd>
+    <dt>Son sulama</dt><dd>${r.lastIrr}</dd>
+    <dt>Görünen meyve</dt><dd>≈ ${r.fruit} adet · ~${kg} kg</dd>
+    <dt>Olgun</dt><dd>%${Math.round(r.ripe*100)} · yarı olgun %${Math.round(r.half*100)}</dd>
+    <dt>İlk hasat</dt><dd>≈ ${r.harvest}</dd>
+    <dt>Fotoğraf</dt><dd>${r.photos ? r.photos + " örnek" : "yok — 1 salkım çek"}</dd></dl>
+    <div class="sub" style="margin-top:8px">Tahmin: ${r.photos || 1} salkım örneği × 6 salkım/bitki × 100 bitki/karık</div>`;
+}
+function legend(){
+  document.getElementById("legend").innerHTML = mode === "moisture"
+    ? `<span><i style="background:${moistColor(9)}"></i>Kuru</span><span><i style="background:${moistColor(12.5)}"></i>Normal</span><span><i style="background:${moistColor(16)}"></i>Yeni sulanmış</span><span>📷 fotoğraf var</span><span>⚠️ not var</span>`
+    : `<span><i style="background:${css("--green-fruit")}"></i>Ham</span><span><i style="background:${css("--orange-fruit")}"></i>Yarı olgun</span><span><i style="background:${css("--red-fruit")}"></i>Olgun</span>`;
+}
+function sidebar(){
+  const avg = rows.reduce((s, r) => s + r.moist, 0) / rows.length;
+  document.getElementById("avgMoist").textContent = "%" + avg.toFixed(1) + " · normal";
+  document.getElementById("gaugeMark").style.left = Math.max(0, Math.min(100, (avg - 9) / 7 * 100)) + "%";
+  const ripe = rows.reduce((s, r) => s + r.ripe, 0) / rows.length, half = rows.reduce((s, r) => s + r.half, 0) / rows.length;
+  document.getElementById("ripeBar").innerHTML = `<span style="width:${(1-ripe-half)*100}%;background:var(--green-fruit)"></span><span style="width:${half*100}%;background:var(--orange-fruit)"></span><span style="width:${ripe*100}%;background:var(--red-fruit)"></span>`;
+  document.getElementById("alerts").innerHTML = alerts.map(a => `<div class="alert"><span class="dot" style="background:${a.c}"></span><div>${a.t}</div></div>`).join("");
+  const w = weather;
+  document.getElementById("weather").innerHTML = `<div class="wcard now"><span class="ico">${w.now.icon}</span><div><b>${w.now.temp}°C</b><small>${w.now.text}</small><small>Yağış yok</small></div></div>` +
+    w.days.map(d => `<div class="wcard"><small>${d.d}</small><div class="ico">${d.icon}</div><small>${d.hi}° / ${d.lo}°${d.rain ? " · " + d.rain + " mm" : ""}</small></div>`).join("");
+}
+document.querySelectorAll("#mode button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("on", x === b)); mode = b.dataset.m; draw();
+});
+sidebar(); draw(); showDetail(rows[6]); selected = 7; draw();
+</script>
+</body>
+</html>

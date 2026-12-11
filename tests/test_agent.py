@@ -1,0 +1,67 @@
+import json
+
+from nisaba import db, records
+from nisaba.agent import agent
+from nisaba.agent.llm import ScriptedLLM
+
+
+def call(call_id, name, **args):
+    return {"id": call_id, "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}
+
+
+def test_tool_loop_records_and_answers(conn):
+    cid = agent.new_conversation(conn)
+    llm = ScriptedLLM([
+        {"reasoning_content": "record it", "tool_calls": [call("c1", "record_irrigation", litres=120,
+                                                               occurred_at="2025-03-01T07:00:00")]},
+        {"content": "Saved 120 L as event #1."},
+    ])
+    out = agent.chat(conn, cid, "I watered 120 litres at 7", llm=llm)
+    assert out["reply"] == "Saved 120 L as event #1."
+    assert out["tools_used"][0]["tool"] == "record_irrigation" and not out["tools_used"][0]["is_error"]
+    assert records.list_events(conn, "irrigation")[0]["data"]["litres"] == 120
+    # The second request carried the tool result and this turn's reasoning
+    second = llm.requests[1]
+    assert second[0]["role"] == "system" and "2025-03-01T08:00:00+05:30" in second[0]["content"]
+    assert second[-1]["role"] == "tool" and json.loads(second[-1]["content"])["saved"] is True
+    assert second[-2]["reasoning_content"] == "record it"
+
+
+def test_tool_errors_are_returned_not_raised(conn):
+    cid = agent.new_conversation(conn)
+    llm = ScriptedLLM([
+        {"tool_calls": [call("c1", "record_irrigation", litres=-5), call("c2", "no_such_tool")]},
+        {"content": "That amount is invalid."},
+    ])
+    out = agent.chat(conn, cid, "I watered -5 litres", llm=llm)
+    assert [t["is_error"] for t in out["tools_used"]] == [True, True]
+    assert records.list_events(conn, "irrigation") == []
+    logged = conn.execute("SELECT COUNT(*) n FROM tool_calls WHERE is_error = 1").fetchone()["n"]
+    assert logged == 2
+
+
+def test_replayed_tool_call_is_idempotent(conn):
+    cid = agent.new_conversation(conn)
+    same_call = call("c1", "record_irrigation", litres=30)
+    agent.run_tool(conn, cid, same_call)
+    agent.run_tool(conn, cid, same_call)
+    assert len(records.list_events(conn, "irrigation")) == 1
+
+
+def test_history_survives_restart_and_drops_old_reasoning(conn):
+    cid = agent.new_conversation(conn)
+    agent.chat(conn, cid, "hello", llm=ScriptedLLM([{"content": "Hi", "reasoning_content": "greet"}]))
+    conn.close()
+    fresh = db.connect()
+    llm = ScriptedLLM([{"content": "Still here"}])
+    agent.chat(fresh, cid, "again", llm=llm)
+    sent = llm.requests[0]
+    assert [m["role"] for m in sent] == ["system", "user", "assistant", "user"]
+    assert "reasoning_content" not in sent[2]
+    assert [m["content"] for m in agent.transcript(fresh, cid)] == ["hello", "Hi", "again", "Still here"]
+    fresh.close()
+
+
+def test_argument_validation(conn):
+    text, is_error = agent.run_tool(conn, None, call("c9", "estimate_quantity", run_ids=["x"], unit="row"))
+    assert is_error and "items must be integer" in json.loads(text)["error"]

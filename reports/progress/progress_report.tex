@@ -1,0 +1,286 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=2cm,headheight=14pt]{geometry}
+\usepackage{fontspec}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+\setlist{nosep,leftmargin=1.2em}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Istanbul Technical University}
+\rhead{\small YZV 448E MLOps \quad Fall 2026}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\begin{document}
+
+{\LARGE\bfseries Nisaba: Smart Agricultural Monitoring}\\[2pt]
+{\large Progress Report}\\[6pt]
+\begin{tabularx}{\textwidth}{@{}XXX@{}}
+Abdullah Vefa Yankın & \centering Emin Acar & \hfill Mustafa Kerem Bulut\\
+150220318 & \centering 150220316 & \hfill 150220303
+\end{tabularx}
+
+\vspace{4pt}
+\textbf{Summary.} Nisaba links a tomato grower's dated field records (irrigation, harvests, weighed samples,
+observations, in the spirit of farmOS \cite{farmos}) with photo analyses from pinned pretrained models, replayed soil readings, archived
+weather forecasts and two deterministic estimators, behind a tool-calling assistant. The proposal's
+midway goal was to connect photo analysis and irrigation entry to storage. The full request path now
+runs end to end: web UI, REST API, assistant, job queue, inference worker, estimates and monitoring.
+It is covered by 41 automated tests. What remains is mostly evaluation, deployment hardening and the
+final paper.
+
+\section*{1\quad Research questions}
+\begin{enumerate}[label=\textbf{RQ\arabic*}]
+\item \textbf{Serving off-the-shelf models.} On a CPU laptop with one sequential worker, how accurate and how fast
+  are pinned pretrained models at counting visible tomatoes and screening leaf photos? What fails when
+  the input differs from the training data (leaf model on a fruit photo, blurry or dark photos)?
+\item \textbf{Traceability and reliability.} Can every number the system reports be traced to its inputs:
+  record IDs, model revision, weather run and method version? Do client retries, worker crashes and
+  restarts leave the records consistent: no duplicates, no lost entries and no invented results?
+\item \textbf{Grounded assistant.} Does a hosted LLM with function tools turn free-text grower messages
+  (Turkish and English) into correct structured records? Do its answers use only tool outputs, and how much
+  latency and how many tokens does that cost?
+\item \textbf{Monitoring without labels.} Which label-free signals give early warning that the models or
+  data are drifting in use: prediction confidence relative to an offline baseline, the grower correction
+  rate, photo-quality flags and data freshness?
+\end{enumerate}
+
+\section*{2\quad Data}
+\begin{table}[h]
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{5.2cm}@{}}
+\toprule
+Source & Content used & Engineering issue / handling\\
+\midrule
+Tomato ripeness dataset \cite{parsadata} (revision \texttt{9148126}) &
+16 photos with 165 reference boxes. They were picked as evenly spaced filenames within three strata of the 8{,}497-image archive: greenhouse on-plant (6), picked/arranged (6), conveyor (4). The selection did not depend on model output. &
+The detector was trained on the same collection, so results test integration rather than independent accuracy. Only fruit boxes are labelled; there are no row, truss or mass labels.\\
+PlantVillage leaves \cite{plantvillage,mohanty} &
+Three close-up tomato leaves: early blight, late blight, healthy. &
+Lab-style backgrounds, so we expect a domain shift on field photos (Sec.~3).\\
+EcoIrrigate Kolkata \cite{ecoirrigate} &
+Farm 1: 10{,}656 readings at 15-minute steps (2025-01-05 to 2025-04-25): soil moisture (8.9--19.2\,\%), soil and air temperature, pressure. Also 115 daily air-temperature min/max values. &
+The timestamps carry no timezone; we read them as Asia/Kolkata and document this as an assumption. The publisher gap-filled 128 gaps, and the crop on this farm is not confirmed as tomato.\\
+Open-Meteo Single Runs \cite{openmeteo} &
+ECMWF IFS runs at 00/12 UTC with a 10-day horizon at the farm location. 58 runs are cached for the demo window (2025-02-20 to 2025-03-20). &
+At a replay time $t$, we use only the newest run that had been published by $t$ (run time + 7\,h). Missing values stay missing, not zero.\\
+OSU EM 9305 \cite{osu} &
+Degree-day targets for the first ripe harvest of four cultivars (Big Beef, Indigo Rose, Monica, New Girl). &
+Calibrated in western Oregon, so the transfer to the demo location is unvalidated.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\vspace{-6pt}
+\textbf{Ingestion and validation.} The photos and the sensor stream come from unrelated public sources. They are therefore
+kept as separate, labelled tools and never presented as one real field. At ingestion, the API checks:
+\begin{itemize}
+\item \emph{Units and ranges}, e.g.\ litres $>0$, whole-number counts, mass in g or kg.
+\item \emph{Event times}: entries after the current field time are rejected, so plans and hypotheticals are never
+  stored as facts.
+\item \emph{Photos}: decodable JPEG/PNG/WebP, at most 15\,MB, at least 64\,px per side, de-duplicated by
+  SHA-256, and given brightness and sharpness flags.
+\end{itemize}
+A \emph{replay clock} defines ``now'' inside the demo. Sensor queries return only readings at or before that
+time, and readings older than 45 minutes are flagged as stale. A test checks that no future reading
+leaks into an answer.
+
+\section*{3\quad Methods and system design}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\footnotesize, box/.style={draw, rounded corners=2pt, align=center, minimum height=8.5mm, inner sep=3pt},
+  arr/.style={-{Stealth[length=2mm]}}]
+\node[box] (ui) {Streamlit UI\\chat, forms, photos};
+\node[box, right=7mm of ui] (api) {FastAPI\\validation, idempotency};
+\node[box, right=7mm of api] (ag) {Assistant loop\\DeepSeek V4.1 Flash};
+\node[box, right=7mm of ag] (tools) {20 tools\\records, estimates};
+\node[box, below=7mm of api] (db) {SQLite (WAL)\\records, jobs, runs, logs};
+\node[box, right=7mm of db] (w) {Worker\\queue, retries};
+\node[box, right=7mm of w] (m) {Pinned models\\YOLO26s, DINOv2};
+\node[box, left=7mm of db] (mon) {Monitoring\\alerts, /metrics};
+\node[box, right=7mm of tools] (env) {Sensor replay\\weather runs};
+\draw[arr] (ui) -- (api); \draw[arr] (api) -- (ag); \draw[arr] (ag) -- (tools);
+\draw[arr] (api) -- (db); \draw[arr] (w) -- (db); \draw[arr] (w) -- (m);
+\draw[arr] (mon) -- (db); \draw[arr] (tools) |- (db); \draw[arr] (tools) -- (env);
+\end{tikzpicture}
+\caption{Request path. The UI is a pure API client; the API, the worker and monitoring share state only through SQLite.}
+\end{figure}
+
+\vspace{-8pt}
+\textbf{Models (no training).}
+\begin{itemize}
+\item \emph{Fruit}: the YOLO26s detector \cite{parsamodel} (confidence 0.25, class-agnostic NMS at IoU 0.5, 640\,px input) finds
+  visible tomatoes. Each box is cropped with 10\,\% padding and passed to the YOLO26s-cls ripeness classifier
+  (raw / half\_ripe / ripe / rotten), whose class names are read from the checkpoint.
+\item \emph{Leaf}: a DINOv2-small \cite{dinov2} model with a PlantVillage classification head \cite{dinoleaf} returns the top-3 classes.
+  Results are flagged when confidence is below 0.6, when the top class is not a tomato class, or when the
+  fruit detector finds tomatoes in a photo submitted as a leaf. That last check guards against a forced
+  disease label on the wrong kind of image.
+\end{itemize}
+Every model file is pinned in a manifest by Hugging Face revision and SHA-256. The worker refuses
+mismatched files, and every analysis run stores the model versions it used.
+
+\textbf{Serving.} Following production-readiness practice \cite{sculley,breck}, a request creates a job in a SQLite queue. One worker process claims jobs atomically
+(\texttt{UPDATE\,\dots\,RETURNING}) and runs them one at a time, which bounds memory. Failures are retried with
+exponential backoff up to three attempts; after that, the job is marked failed and can be retried by hand. Jobs
+left \emph{running} by a dead worker are re-queued. The worker writes a heartbeat, and a fault-injection switch arms
+$N$ failures so retry and alerting can be demonstrated live. All write endpoints accept an
+\texttt{Idempotency-Key}, so a double submit returns the original record.
+
+\textbf{Records and corrections.} Diary events, photos, analysis runs, estimates and tasks are durable rows.
+A correction never overwrites silently: the previous version is kept and the revision number increases.
+A grower can correct a fruit count or a leaf label, and estimates then use the corrected value while the
+model output stays stored. These corrections double as a label stream for monitoring.
+
+\textbf{Estimators.} The quantity estimate is
+$\hat N = \bar c \cdot U$ and $\hat M = \hat N\,\bar m/1000$\,kg, where $\bar c$ is the mean visible count per
+sampled unit (row, plant or truss), $U$ is the number of such units from the field profile and $\bar m$ is the
+mean fruit mass from a weighed sample. Two runs of the same sample are rejected, and the min/max of the samples
+scaled to the field is reported as a scenario range, not a confidence interval. The first-harvest
+estimate integrates single-sine degree-days (45--92\,$^\circ$F) from the transplant date. It uses observed
+daily temperatures up to yesterday, then forecast days from the run available at the field time. If the
+target is not reached within the forecast, it returns the remaining degree-days instead of a date.
+
+\textbf{Assistant.} A manual tool-calling loop on DeepSeek's chat completions API \cite{deepseek} runs the
+\texttt{deepseek-flash} model
+(V4.1 Flash) with 20 JSON-schema tools that wrap the same service functions as the REST API. The system prompt
+requires that numbers come only from tools, that values entered, detected and calculated are kept distinct,
+that missing units or dates lead to a clarifying question, and that the assistant gives no irrigation doses or
+diagnoses. Tool arguments are validated before execution, and errors are returned to the model as tool results.
+Each tool call uses an idempotency key derived from its call ID. The full message history, including the model's
+reasoning within a turn, is persisted, so a conversation survives a restart. Photos never leave the machine; only
+structured results reach the LLM.
+
+\textbf{Monitoring.} API, worker and assistant all log to SQLite. The monitoring page and a Prometheus
+\texttt{/metrics} endpoint report:
+\begin{itemize}
+\item per-route API latency (p50/p95) and error rates;
+\item the job queue by status and analysis latency;
+\item worker liveness;
+\item LLM latency and token use, plus tool error counts;
+\item mean detection confidence of recent runs against the offline baseline;
+\item the grower correction rate and the mean absolute difference between corrected and model counts;
+\item the photo-quality flag rate and sensor freshness.
+\end{itemize}
+Alert rules cover a dead worker, a queue backlog, failed jobs, stale sensors, LLM errors and a confidence drop
+of more than 0.10.
+
+\textbf{Evaluation plan.}
+\begin{itemize}
+\item RQ1: count MAE, precision and recall at IoU $\geq 0.5$, and CPU latency.
+\item RQ2: scripted fault drills (injected failures, duplicate submits, worker kill, restart) checking
+  record counts and job states.
+\item RQ3: a scenario set of grower messages scored for correct tool choice and arguments, unsupported
+  numbers, clarification when information is missing, latency and tokens.
+\item RQ4: replay perturbed photos (darkened, blurred, leaf photos sent to the fruit task) and check which
+  monitoring signals move.
+\end{itemize}
+
+\section*{4\quad Progress}
+\begin{table}[h]
+\small\centering
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Fruit photos (CPU) & Images & Ref. & Det. & Matched & Count MAE & P / R\\
+\midrule
+All & 16 & 165 & 164 & 159 & 0.19 & 0.97 / 0.96\\
+Greenhouse on-plant & 6 & 66 & 65 & 61 & 0.50 & 0.94 / 0.92\\
+Picked / arranged & 6 & 75 & 75 & 75 & 0.00 & 1.00 / 1.00\\
+Conveyor & 4 & 24 & 24 & 23 & 0.00 & 0.96 / 0.96\\
+\bottomrule
+\end{tabular}
+\caption{Detector + ripeness pipeline on the labelled sample (matching at IoU $\geq$ 0.5). Latency per photo:
+p50 129\,ms, p95 222\,ms; first call 386\,ms. Mean detection confidence 0.847, stored as the drift baseline.}
+\end{table}
+
+\vspace{-8pt}
+\textbf{Results so far.}
+\begin{itemize}
+\item \emph{Fruit counting (RQ1)}: the harder greenhouse group has more misses and false boxes (occlusion, blur, fruit cut
+  off at the image edge). The other groups are nearly perfect, but they are less representative of on-plant sampling.
+\item \emph{Leaf screening (RQ1)}: all three PlantVillage leaves get the correct class (scores 0.99--1.00), about 0.25\,s each.
+  On a greenhouse fruit photo, the leaf model's top class was ``Pepper, bell: healthy'' at 0.53. The scene guard flagged
+  this, which shows why it is needed.
+\item \emph{Estimates}: with six on-plant photos as row samples, a 12-row profile and a weighed sample (118\,g per fruit),
+  the estimate is $\approx$130 visible fruit and 15.3\,kg. The scenario range is 48--276 fruit, which honestly reflects
+  the 4--23 spread between samples. For New Girl transplanted on 2025-01-10 and a field time of 2025-03-01, 1{,}677 of
+  1{,}844\,$^\circ$F-days have accumulated, so the tool reports 167 remaining degree-days rather than a date beyond the
+  10-day forecast.
+\item \emph{Reliability (RQ2)}: in the fault drill, a job with two injected failures succeeded on retry. A job with three
+  failures ended as \emph{failed}, raised an alert, and succeeded after a manual retry without a duplicate run. Re-running
+  the demo seeding script, which uses fixed idempotency keys, created no new records. After an API restart, the diary,
+  analyses, estimates and conversation were all intact.
+\item \emph{Assistant (RQ3, informal)}: in a six-turn Turkish session (watering, a total, a correction, a photo analysis,
+  moisture and rain, harvest timing), every turn picked the correct tools and cited record IDs, taking 1.5--3.7\,s per turn.
+  It also noticed a stray test entry and asked about it instead of adding it to the total. The 14 LLM calls averaged
+  1.09\,s and used 76k input / 2.4k output tokens; the input is dominated by tool schemas and history.
+\end{itemize}
+
+\textbf{Engineering status.} The 41 tests cover validation, idempotency, correction history, retry, failure and manual retry,
+stale-job recovery, persistence across reconnects, the assistant loop (with a scripted LLM), forecast-run selection,
+future-leak checks, the estimators, the API and the real models. The tests caught one real bug: a crash in the
+24-hour sensor summary when the replay clock passed the end of the data. Setup is one bootstrap command that
+verifies model checksums, plus one start script. A three-service Docker Compose file (API, worker, UI) is written
+but not yet built and tested.
+
+\textbf{Changes from the proposal.} The LLM provider is now fixed: DeepSeek V4.1 Flash via DeepSeek's own API.
+We added a persistent job queue with retries, stale-job recovery and fault injection, replacing a fire-and-forget
+worker, and a replay clock so that sensor and weather answers are reproducible.
+
+\textbf{Remaining work.}
+\begin{itemize}
+\item The RQ3 scenario set (about 40 messages, Turkish and English) with scoring.
+\item The RQ4 perturbation study.
+\item Containerised deployment, measured under concurrent requests.
+\item An independent count check on our own photos, if we can take any.
+\item Basic API authentication.
+\item The ICLR-format final paper with an ethics section and an authorship statement.
+\end{itemize}
+
+\textbf{Risks.}
+\begin{itemize}
+\item There is no same-field data linking photos, sensors and harvests, so agronomic accuracy cannot be validated;
+  we scope our claims to system behaviour.
+\item Detector results come from its own training distribution.
+\item Leaf screening suffers domain shift on field photos.
+\item The degree-day targets and the sensor timezone are assumptions.
+\item The hosted LLM adds an external dependency and cost; the assistant fails visibly (HTTP 503 with a logged
+  error) rather than silently when it is unavailable.
+\item Compute is CPU-only for now: the laptop has an RTX 3050 Ti (4\,GB), but GPU inference has not been verified.
+\end{itemize}
+
+\begin{thebibliography}{99}
+\footnotesize\setlength{\itemsep}{1pt}
+\bibitem{parsamodel} ParsaVictor. Tomato ripeness YOLO26 (detector and ripeness classifier), revision c9e792b.
+  \url{https://huggingface.co/ParsaVictor/tomato-ripeness-yolo26}
+\bibitem{parsadata} ParsaVictor. Tomato ripeness detection dataset.
+  \url{https://huggingface.co/datasets/ParsaVictor/tomato-ripeness-detection}
+\bibitem{dinoleaf} rodynaemad. Plant disease DINOv2-small, revision 06ebf5e.
+  \url{https://huggingface.co/rodynaemad/plant-disease-dinov2-small}
+\bibitem{dinov2} M.~Oquab et al. DINOv2: Learning robust visual features without supervision. \emph{TMLR}, 2024.
+\bibitem{plantvillage} PlantVillage dataset. \url{https://github.com/spMohanty/PlantVillage-Dataset}
+\bibitem{mohanty} S.~P.~Mohanty, D.~P.~Hughes, M.~Salathé. Using deep learning for image-based plant disease detection.
+  \emph{Frontiers in Plant Science}, 7:1419, 2016.
+\bibitem{ecoirrigate} EcoIrrigate: Kolkata multi-sensor dataset, Mendeley Data, v1.
+  \url{https://data.mendeley.com/datasets/8x4v7yy3ds/1}
+\bibitem{openmeteo} Open-Meteo Single Runs API (ECMWF IFS). \url{https://open-meteo.com/en/docs/single-runs-api}
+\bibitem{osu} Oregon State University Extension. EM 9305: Vegetable degree-day models, Table 6.
+  \url{https://extension.oregonstate.edu/catalog/em-9305-vegetable-degree-day-models-introduction-farmers-gardeners}
+\bibitem{farmos} farmOS user guide. \url{https://farmos.org/guide/}
+\bibitem{sculley} D.~Sculley et al. Hidden technical debt in machine learning systems. \emph{NeurIPS}, 2015.
+\bibitem{breck} E.~Breck et al. The ML test score: A rubric for ML production readiness and technical debt reduction.
+  \emph{IEEE Big Data}, 2017.
+\bibitem{deepseek} DeepSeek API documentation (chat completions, function calling). \url{https://api-docs.deepseek.com/}
+\end{thebibliography}
+
+\end{document}

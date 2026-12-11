@@ -1,0 +1,134 @@
+{
+  "dataset_revision": "91481266b3674f4eec31e72310888321d0e102f2",
+  "selection": "Evenly spaced names within three source/test strata; no selection by model performance.",
+  "samples": [
+    {
+      "group": "sxsc7",
+      "archive_image": "unified/u_sxsc7/test/images/sx__DSC02986_JPG_jpg.rf.e204523d42c1134e56d10eefc9abe3c7.jpg",
+      "archive_label": "unified/u_sxsc7/test/labels/sx__DSC02986_JPG_jpg.rf.e204523d42c1134e56d10eefc9abe3c7.txt",
+      "local_image": "images/sxsc7_00.jpg",
+      "local_label": "labels/sxsc7_00.txt",
+      "annotation_count": 11
+    },
+    {
+      "group": "sxsc7",
+      "archive_image": "unified/u_sxsc7/test/images/sx__DSC03018_JPG_jpg.rf.a381c8a3eb9d96033eeace5347f4dc3d.jpg",
+      "archive_label": "unified/u_sxsc7/test/labels/sx__DSC03018_JPG_jpg.rf.a381c8a3eb9d96033eeace5347f4dc3d.txt",
+      "local_image": "images/sxsc7_01.jpg",
+      "local_label": "labels/sxsc7_01.txt",
+      "annotation_count": 4
+    },
+    {
+      "group": "sxsc7",
+      "archive_image": "unified/u_sxsc7/test/images/sx__DSC03090_JPG_jpg.rf.6b5fabfa48e2ca72b8e220b76122c520.jpg",
+      "archive_label": "unified/u_sxsc7/test/labels/sx__DSC03090_JPG_jpg.rf.6b5fabfa48e2ca72b8e220b76122c520.txt",
+      "local_image": "images/sxsc7_02.jpg",
+      "local_label": "labels/sxsc7_02.txt",
+      "annotation_count": 10
+    },
+    {
+      "group": "sxsc7",
+      "archive_image": "unified/u_sxsc7/test/images/sx__DSC03159_JPG_jpg.rf.d577b4d51b546c2254d7639f55e86d53.jpg",
+      "archive_label": "unified/u_sxsc7/test/labels/sx__DSC03159_JPG_jpg.rf.d577b4d51b546c2254d7639f55e86d53.txt",
+      "local_image": "images/sxsc7_03.jpg",
+      "local_label": "labels/sxsc7_03.txt",
+      "annotation_count": 1
+    },
+    {
+      "group": "sxsc7",
+      "archive_image": "unified/u_sxsc7/test/images/sx__DSC03196_JPG_jpg.rf.0c0a2ca205d746ccd544274aedb9f8d0.jpg",
+      "archive_label": "unified/u_sxsc7/test/labels/sx__DSC03196_JPG_jpg.rf.0c0a2ca205d746ccd544274aedb9f8d0.txt",
+      "local_image": "images/sxsc7_04.jpg",
+      "local_label": "labels/sxsc7_04.txt",
+      "annotation_count": 1
+    },
+    {
+      "group": "sxsc7",
+      "archive_image": "unified/u_sxsc7/test/images/sx__DSC03240_JPG_jpg.rf.dc8d6ca6527ebf4aaec04fd0077dc69f.jpg",
+      "archive_label": "unified/u_sxsc7/test/labels/sx__DSC03240_JPG_jpg.rf.dc8d6ca6527ebf4aaec04fd0077dc69f.txt",
+      "local_image": "images/sxsc7_05.jpg",
+      "local_label": "labels/sxsc7_05.txt",
+      "annotation_count": 48
+    },
+    {
+      "group": "pap",
+      "archive_image": "unified/u_extra/test/images/pap__IMG_0991_jpg.rf.65cc6e0e502df07f8f5927149729a6ce.jpg",
+      "archive_label": "unified/u_extra/test/labels/pap__IMG_0991_jpg.rf.65cc6e0e502df07f8f5927149729a6ce.txt",
+      "local_image": "images/pap_00.jpg",
+      "local_label": "labels/pap_00.txt",
+      "annotation_count": 6
+    },
+    {
+      "group": "pap",
+      "archive_image": "unified/u_extra/test/images/pap__IMG_1178_jpg.rf.8e3f8e0424fe42508ae6274b570d6dd6.jpg",
+      "archive_label": "unified/u_extra/test/labels/pap__IMG_1178_jpg.rf.8e3f8e0424fe42508ae6274b570d6dd6.txt",
+      "local_image": "images/pap_01.jpg",
+      "local_label": "labels/pap_01.txt",
+      "annotation_count": 12
+    },
+    {
+      "group": "pap",
+      "archive_image": "unified/u_extra/test/images/pap__IMG_20191215_110956_jpg.rf.014917c0bcffcf56ce89fda8364a233a.jpg",
+      "archive_label": "unified/u_extra/test/labels/pap__IMG_20191215_110956_jpg.rf.014917c0bcffcf56ce89fda8364a233a.txt",
+      "local_image": "images/pap_02.jpg",
+      "local_label": "labels/pap_02.txt",
+      "annotation_count": 4
+    },
+    {
+      "group": "pap",
+      "archive_image": "unified/u_extra/test/images/pap__IMG_20191215_111646_jpg.rf.31428c15f6d7240787e31c6349259545.jpg",
+      "archive_label": "unified/u_extra/test/labels/pap__IMG_20191215_111646_jpg.rf.31428c15f6d7240787e31c6349259545.txt",
+      "local_image": "images/pap_03.jpg",
+      "local_label": "labels/pap_03.txt",
+      "annotation_count": 16
+    },
+    {
+      "group": "pap",
+      "archive_image": "unified/u_extra/test/images/pap__IMG_20191215_112718_jpg.rf.a323aad79aad72f5df79b6c0c1c10d07.jpg",
+      "archive_label": "unified/u_extra/test/labels/pap__IMG_20191215_112718_jpg.rf.a323aad79aad72f5df79b6c0c1c10d07.txt",
+      "local_image": "images/pap_04.jpg",
+      "local_label": "labels/pap_04.txt",
+      "annotation_count": 24
+    },
+    {
+      "group": "pap",
+      "archive_image": "unified/u_extra/test/images/pap__tomato888_png_jpg.rf.f054fdcbf0d0119391b3e9751b212a92.jpg",
+      "archive_label": "unified/u_extra/test/labels/pap__tomato888_png_jpg.rf.f054fdcbf0d0119391b3e9751b212a92.txt",
+      "local_image": "images/pap_05.jpg",
+      "local_label": "labels/pap_05.txt",
+      "annotation_count": 4
+    },
+    {
+      "group": "defects",
+      "archive_image": "unified/u_defects/test/images/def__dataset-1010-_jpg.rf.954adfb4b3070204633e50d4d134b31c.jpg",
+      "archive_label": "unified/u_defects/test/labels/def__dataset-1010-_jpg.rf.954adfb4b3070204633e50d4d134b31c.txt",
+      "local_image": "images/defects_00.jpg",
+      "local_label": "labels/defects_00.txt",
+      "annotation_count": 12
+    },
+    {
+      "group": "defects",
+      "archive_image": "unified/u_defects/test/images/def__dataset-1342-_jpg.rf.1ceaa7ec0d5919f8cc5df3cea04d553d.jpg",
+      "archive_label": "unified/u_defects/test/labels/def__dataset-1342-_jpg.rf.1ceaa7ec0d5919f8cc5df3cea04d553d.txt",
+      "local_image": "images/defects_01.jpg",
+      "local_label": "labels/defects_01.txt",
+      "annotation_count": 5
+    },
+    {
+      "group": "defects",
+      "archive_image": "unified/u_defects/test/images/def__dataset-502-_jpg.rf.986c03ca29b6ad4f3d11a8df8f4402bb.jpg",
+      "archive_label": "unified/u_defects/test/labels/def__dataset-502-_jpg.rf.986c03ca29b6ad4f3d11a8df8f4402bb.txt",
+      "local_image": "images/defects_02.jpg",
+      "local_label": "labels/defects_02.txt",
+      "annotation_count": 2
+    },
+    {
+      "group": "defects",
+      "archive_image": "unified/u_defects/test/images/def__dataset-740-_jpg.rf.6fd2d89ca23e91c92d856b94759778e2.jpg",
+      "archive_label": "unified/u_defects/test/labels/def__dataset-740-_jpg.rf.6fd2d89ca23e91c92d856b94759778e2.txt",
+      "local_image": "images/defects_03.jpg",
+      "local_label": "labels/defects_03.txt",
+      "annotation_count": 5
+    }
+  ]
+}

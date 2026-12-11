@@ -1,0 +1,8 @@
+.venv
+var
+.env
+agropilot-research
+**/__pycache__
+.pytest_cache
+*.pdf
+*.html

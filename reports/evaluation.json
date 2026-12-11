@@ -1,0 +1,326 @@
+{
+  "models": {
+    "fruit_detector": "ParsaVictor/tomato-ripeness-yolo26@c9e792b",
+    "ripeness_classifier": "ParsaVictor/tomato-ripeness-yolo26@c9e792b",
+    "leaf_disease": "rodynaemad/plant-disease-dinov2-small@06ebf5e"
+  },
+  "fruit": {
+    "overall": {
+      "images": 16,
+      "reference": 165,
+      "detected": 164,
+      "matched": 159,
+      "count_mae": 0.188,
+      "precision": 0.97,
+      "recall": 0.964
+    },
+    "by_group": {
+      "greenhouse on-plant": {
+        "images": 6,
+        "reference": 66,
+        "detected": 65,
+        "matched": 61,
+        "count_mae": 0.5,
+        "precision": 0.938,
+        "recall": 0.924
+      },
+      "picked / arranged": {
+        "images": 6,
+        "reference": 75,
+        "detected": 75,
+        "matched": 75,
+        "count_mae": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "conveyor": {
+        "images": 4,
+        "reference": 24,
+        "detected": 24,
+        "matched": 23,
+        "count_mae": 0,
+        "precision": 0.958,
+        "recall": 0.958
+      }
+    },
+    "latency_ms": {
+      "p50": 129.3,
+      "p95": 222.24,
+      "first_call": 386.2
+    },
+    "mean_detection_confidence": 0.8472,
+    "per_image": [
+      {
+        "image": "sxsc7_00.jpg",
+        "group": "picked / arranged",
+        "reference": 11,
+        "detected": 11,
+        "matched": 11,
+        "latency_ms": 386.2,
+        "mean_detection_confidence": 0.8621,
+        "ripeness_counts": {
+          "half_ripe": 1,
+          "raw": 0,
+          "ripe": 8,
+          "rotten": 2
+        }
+      },
+      {
+        "image": "sxsc7_01.jpg",
+        "group": "picked / arranged",
+        "reference": 4,
+        "detected": 4,
+        "matched": 4,
+        "latency_ms": 129.3,
+        "mean_detection_confidence": 0.9115,
+        "ripeness_counts": {
+          "half_ripe": 0,
+          "raw": 0,
+          "ripe": 4,
+          "rotten": 0
+        }
+      },
+      {
+        "image": "sxsc7_02.jpg",
+        "group": "picked / arranged",
+        "reference": 10,
+        "detected": 10,
+        "matched": 10,
+        "latency_ms": 146.5,
+        "mean_detection_confidence": 0.8494,
+        "ripeness_counts": {
+          "half_ripe": 5,
+          "raw": 0,
+          "ripe": 5,
+          "rotten": 0
+        }
+      },
+      {
+        "image": "sxsc7_03.jpg",
+        "group": "picked / arranged",
+        "reference": 1,
+        "detected": 1,
+        "matched": 1,
+        "latency_ms": 113.6,
+        "mean_detection_confidence": 0.9399,
+        "ripeness_counts": {
+          "half_ripe": 0,
+          "raw": 0,
+          "ripe": 1,
+          "rotten": 0
+        }
+      },
+      {
+        "image": "sxsc7_04.jpg",
+        "group": "picked / arranged",
+        "reference": 1,
+        "detected": 1,
+        "matched": 1,
+        "latency_ms": 100.0,
+        "mean_detection_confidence": 0.9377,
+        "ripeness_counts": {
+          "half_ripe": 0,
+          "raw": 0,
+          "ripe": 1,
+          "rotten": 0
+        }
+      },
+      {
+        "image": "sxsc7_05.jpg",
+        "group": "picked / arranged",
+        "reference": 48,
+        "detected": 48,
+        "matched": 48,
+        "latency_ms": 318.0,
+        "mean_detection_confidence": 0.8581,
+        "ripeness_counts": {
+          "half_ripe": 5,
+          "raw": 0,
+          "ripe": 43,
+          "rotten": 0
+        }
+      },
+      {
+        "image": "pap_00.jpg",
+        "group": "greenhouse on-plant",
+        "reference": 6,
+        "detected": 6,
+        "matched": 6,
+        "latency_ms": 163.0,
+        "mean_detection_confidence": 0.8726,
+        "ripeness_counts": {
+          "half_ripe": 1,
+          "raw": 2,
+          "ripe": 3,
+          "rotten": 0
+        }
+      },
+      {
+        "image": "pap_01.jpg",
+        "group": "greenhouse on-plant",
+        "reference": 12,
+        "detected": 12,
+        "matched": 12,
+        "latency_ms": 166.4,
+        "mean_detection_confidence": 0.8057,
+        "ripeness_counts": {
+          "half_ripe": 1,
+          "raw": 9,
+          "ripe": 2,
+          "rotten": 0
+        }
+      },
+      {
+        "image": "pap_02.jpg",
+        "group": "greenhouse on-plant",
+        "reference": 4,
+        "detected": 4,
+        "matched": 4,
+        "latency_ms": 117.7,
+        "mean_detection_confidence": 0.8627,
+        "ripeness_counts": {
+          "half_ripe": 0,
+          "raw": 2,
+          "ripe": 2,
+          "rotten": 0
+        }
+      },
+      {
+        "image": "pap_03.jpg",
+        "group": "greenhouse on-plant",
+        "reference": 16,
+        "detected": 15,
+        "matched": 15,
+        "latency_ms": 158.0,
+        "mean_detection_confidence": 0.749,
+        "ripeness_counts": {
+          "half_ripe": 1,
+          "raw": 12,
+          "ripe": 2,
+          "rotten": 0
+        }
+      },
+      {
+        "image": "pap_04.jpg",
+        "group": "greenhouse on-plant",
+        "reference": 24,
+        "detected": 23,
+        "matched": 20,
+        "latency_ms": 181.2,
+        "mean_detection_confidence": 0.7017,
+        "ripeness_counts": {
+          "half_ripe": 3,
+          "raw": 10,
+          "ripe": 10,
+          "rotten": 0
+        }
+      },
+      {
+        "image": "pap_05.jpg",
+        "group": "greenhouse on-plant",
+        "reference": 4,
+        "detected": 5,
+        "matched": 4,
+        "latency_ms": 126.6,
+        "mean_detection_confidence": 0.681,
+        "ripeness_counts": {
+          "half_ripe": 0,
+          "raw": 0,
+          "ripe": 5,
+          "rotten": 0
+        }
+      },
+      {
+        "image": "defects_00.jpg",
+        "group": "conveyor",
+        "reference": 12,
+        "detected": 12,
+        "matched": 11,
+        "latency_ms": 139.2,
+        "mean_detection_confidence": 0.8841,
+        "ripeness_counts": {
+          "half_ripe": 8,
+          "raw": 0,
+          "ripe": 4,
+          "rotten": 0
+        }
+      },
+      {
+        "image": "defects_01.jpg",
+        "group": "conveyor",
+        "reference": 5,
+        "detected": 5,
+        "matched": 5,
+        "latency_ms": 117.0,
+        "mean_detection_confidence": 0.8875,
+        "ripeness_counts": {
+          "half_ripe": 1,
+          "raw": 4,
+          "ripe": 0,
+          "rotten": 0
+        }
+      },
+      {
+        "image": "defects_02.jpg",
+        "group": "conveyor",
+        "reference": 2,
+        "detected": 2,
+        "matched": 2,
+        "latency_ms": 117.0,
+        "mean_detection_confidence": 0.8814,
+        "ripeness_counts": {
+          "half_ripe": 2,
+          "raw": 0,
+          "ripe": 0,
+          "rotten": 0
+        }
+      },
+      {
+        "image": "defects_03.jpg",
+        "group": "conveyor",
+        "reference": 5,
+        "detected": 5,
+        "matched": 5,
+        "latency_ms": 114.6,
+        "mean_detection_confidence": 0.8703,
+        "ripeness_counts": {
+          "half_ripe": 4,
+          "raw": 0,
+          "ripe": 1,
+          "rotten": 0
+        }
+      }
+    ]
+  },
+  "caveat": "Reference images come from the detector's own source collection; this checks integration and latency, not independent field accuracy. Ripeness labels are not evaluated (no per-box ripeness reference in this sample).",
+  "leaf": {
+    "examples": [
+      {
+        "image": "Tomato___Early_blight.jpg",
+        "expected": "Tomato___Early_blight",
+        "predicted": "Tomato___Early_blight",
+        "score": 0.9941,
+        "correct": true,
+        "latency_ms": 268.9
+      },
+      {
+        "image": "Tomato___Late_blight.jpg",
+        "expected": "Tomato___Late_blight",
+        "predicted": "Tomato___Late_blight",
+        "score": 0.9982,
+        "correct": true,
+        "latency_ms": 210.4
+      },
+      {
+        "image": "Tomato___healthy.jpg",
+        "expected": "Tomato___healthy",
+        "predicted": "Tomato___healthy",
+        "score": 0.9914,
+        "correct": true,
+        "latency_ms": 227.5
+      }
+    ],
+    "correct": 3,
+    "total": 3
+  }
+}

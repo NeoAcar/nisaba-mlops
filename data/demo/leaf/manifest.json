@@ -1,0 +1,12 @@
+[
+  {
+    "expected_label": "Tomato___Early_blight",
+    "file": "Tomato___Early_blight.jpg",
+    "source_url": "https://raw.githubusercontent.com/spMohanty/PlantVillage-Dataset/master/raw/color/Tomato___Early_blight/0012b9d2-2130-4a06-a834-b1f3af34f57e___RS_Erly.B%208389.JPG"
+  },
+  {
+    "expected_label": "Tomato___Late_blight",
+    "file": "Tomato___Late_blight.jpg",
+    "source_url": "https://raw.githubusercontent.com/spMohanty/PlantVillage-Dataset/master/raw/color/Tomato___Late_blight/0003faa8-4b27-4c65-bf42-6d9e352ca1a5___RS_Late.B%204946.JPG"
+  }
+]

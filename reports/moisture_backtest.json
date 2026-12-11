@@ -1,0 +1,169 @@
+{
+  "model": "amazon/chronos-2@29ec376",
+  "results": [
+    {
+      "origins_used": 51,
+      "origins_skipped": 0,
+      "window": [
+        "2025-02-21T08:00:00",
+        "2025-03-18T08:00:00"
+      ],
+      "covariates": true,
+      "windows_with_jump": 8,
+      "no_jump_windows": {
+        "persistence": {
+          "mae_1_48h": 0.321,
+          "mae_6h": 0.2314,
+          "mae_24h": 0.2489,
+          "mae_48h": 0.4337
+        },
+        "linear drying (24 h slope)": {
+          "mae_1_48h": 0.2967,
+          "mae_6h": 0.2296,
+          "mae_24h": 0.2152,
+          "mae_48h": 0.4102
+        },
+        "repeat yesterday's drying": {
+          "mae_1_48h": 0.2498,
+          "mae_6h": 0.1269,
+          "mae_24h": 0.2152,
+          "mae_48h": 0.4102
+        },
+        "Chronos-2, raw series": {
+          "mae_1_48h": 0.2386,
+          "mae_6h": 0.1032,
+          "mae_24h": 0.2258,
+          "mae_48h": 0.4092
+        },
+        "Chronos-2, jumps removed": {
+          "mae_1_48h": 0.2214,
+          "mae_6h": 0.0982,
+          "mae_24h": 0.2126,
+          "mae_48h": 0.3734
+        },
+        "Chronos-2, jumps removed + forecast air temp.": {
+          "mae_1_48h": 0.2271,
+          "mae_6h": 0.1004,
+          "mae_24h": 0.202,
+          "mae_48h": 0.3849
+        }
+      },
+      "all_windows": {
+        "persistence": {
+          "mae_1_48h": 0.3975,
+          "mae_6h": 0.2989,
+          "mae_24h": 0.3282,
+          "mae_48h": 0.5296
+        },
+        "linear drying (24 h slope)": {
+          "mae_1_48h": 0.3695,
+          "mae_6h": 0.2984,
+          "mae_24h": 0.3014,
+          "mae_48h": 0.5091
+        },
+        "repeat yesterday's drying": {
+          "mae_1_48h": 0.3179,
+          "mae_6h": 0.1867,
+          "mae_24h": 0.3014,
+          "mae_48h": 0.5091
+        },
+        "Chronos-2, raw series": {
+          "mae_1_48h": 0.3267,
+          "mae_6h": 0.163,
+          "mae_24h": 0.3145,
+          "mae_48h": 0.553
+        },
+        "Chronos-2, jumps removed": {
+          "mae_1_48h": 0.3229,
+          "mae_6h": 0.1596,
+          "mae_24h": 0.3151,
+          "mae_48h": 0.5296
+        },
+        "Chronos-2, jumps removed + forecast air temp.": {
+          "mae_1_48h": 0.3299,
+          "mae_6h": 0.1584,
+          "mae_24h": 0.3185,
+          "mae_48h": 0.5553
+        }
+      },
+      "p10_p90_coverage_main": 0.773,
+      "seconds": 22.4
+    },
+    {
+      "origins_used": 172,
+      "origins_skipped": 0,
+      "window": [
+        "2025-01-27T08:00:00",
+        "2025-04-22T20:00:00"
+      ],
+      "covariates": false,
+      "windows_with_jump": 45,
+      "no_jump_windows": {
+        "persistence": {
+          "mae_1_48h": 0.4653,
+          "mae_6h": 0.2608,
+          "mae_24h": 0.4255,
+          "mae_48h": 0.6846
+        },
+        "linear drying (24 h slope)": {
+          "mae_1_48h": 0.4261,
+          "mae_6h": 0.2454,
+          "mae_24h": 0.3547,
+          "mae_48h": 0.6808
+        },
+        "repeat yesterday's drying": {
+          "mae_1_48h": 0.3917,
+          "mae_6h": 0.1525,
+          "mae_24h": 0.3547,
+          "mae_48h": 0.6808
+        },
+        "Chronos-2, raw series": {
+          "mae_1_48h": 0.3863,
+          "mae_6h": 0.1351,
+          "mae_24h": 0.399,
+          "mae_48h": 0.6435
+        },
+        "Chronos-2, jumps removed": {
+          "mae_1_48h": 0.3857,
+          "mae_6h": 0.1248,
+          "mae_24h": 0.3808,
+          "mae_48h": 0.6643
+        }
+      },
+      "all_windows": {
+        "persistence": {
+          "mae_1_48h": 0.6481,
+          "mae_6h": 0.3425,
+          "mae_24h": 0.6195,
+          "mae_48h": 0.9799
+        },
+        "linear drying (24 h slope)": {
+          "mae_1_48h": 0.6314,
+          "mae_6h": 0.3303,
+          "mae_24h": 0.5865,
+          "mae_48h": 1.0068
+        },
+        "repeat yesterday's drying": {
+          "mae_1_48h": 0.6046,
+          "mae_6h": 0.2428,
+          "mae_24h": 0.5865,
+          "mae_48h": 1.0068
+        },
+        "Chronos-2, raw series": {
+          "mae_1_48h": 0.5818,
+          "mae_6h": 0.2142,
+          "mae_24h": 0.5953,
+          "mae_48h": 0.9783
+        },
+        "Chronos-2, jumps removed": {
+          "mae_1_48h": 0.5903,
+          "mae_6h": 0.2117,
+          "mae_24h": 0.595,
+          "mae_48h": 1.0033
+        }
+      },
+      "p10_p90_coverage_main": 0.677,
+      "seconds": 39.6
+    }
+  ]
+}
