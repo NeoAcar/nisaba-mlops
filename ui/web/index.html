@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nisaba</title>
+<meta name="description" content="Domates tarlasının canlı dijital ikizi">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/tarla"><img src="mark.svg" alt="" width="26" height="26">Nisaba</a>
+  <nav id="nav" aria-label="Sayfalar"></nav>
+  <div class="top-right">
+    <button id="clock" class="quiet" aria-haspopup="dialog" aria-expanded="false" title="Tarla saatini değiştir"></button>
+    <button id="ask" class="primary" aria-label="Nisaba’ya sor">Nisaba’ya sor</button>
+  </div>
+</header>
+<main class="sheet">
+  <section id="field" class="field" aria-label="Tarla">
+    <div class="scene"><canvas id="canvas" aria-label="Tarlanın üç boyutlu görünümü. Karık seçmek için alttaki numaraları kullanabilirsin."></canvas><div id="pins" aria-hidden="true"></div><div id="tip" aria-hidden="true"></div></div>
+    <div id="modes" class="seg" role="group" aria-label="Görünüm"></div>
+    <aside id="today" class="panel"></aside>
+    <aside id="row" class="panel" hidden></aside>
+    <div id="dock" class="panel"></div>
+  </section>
+  <section id="page" class="page" hidden></section>
+</main>
+<aside id="chat" class="drawer" aria-label="Nisaba’ya sor" hidden></aside>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

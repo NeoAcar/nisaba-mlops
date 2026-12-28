@@ -24,7 +24,7 @@ flowchart LR
     RAW[Published sensor file<br/>SHA-256 checked] --> VAL[Validate] --> FE[Hourly table] --> TR[Search + train<br/>MLflow] --> BUN[Model v1]
   end
   subgraph product [Running product]
-    UI[Field map, chat, photos<br/>Streamlit] -->|REST| API[FastAPI]
+    UI[Web app<br/>3D field twin · three.js] -->|REST| API[FastAPI]
     API <--> DB[(SQLite<br/>records, jobs, forecasts,<br/>versions, logs)]
     W[Worker] <--> DB
     W --> VIS[Photo models]
@@ -66,24 +66,27 @@ mlflow ui --backend-store-uri sqlite:///var/mlflow.db
 hourly table and model v1 are in git, so a clone works without a DVC remote; no shared remote is configured. The
 `season` stage compares with Chronos-2 only if `bootstrap_assets.py --optional` fetched it.
 
+## The interface
+
+`ui/web` is a small web app without a build step (plain JavaScript modules, three.js and fonts included, nothing is loaded
+from other sites). `ui/server.py` serves it and forwards `/api/*` to the REST API, so the API key never reaches the browser.
+
+The field page is a 3D twin drawn from `/twin`: soil shade is each row's moisture, fruit colours are its share of green,
+turning and ripe tomatoes, sun and shadows follow the field's own time and place. The barn, trees and hills are scenery.
+
 ## Demo walkthrough
 
-0. **Tarla** (default page): the field's digital twin drawn as a field, for growers rather than engineers.
-   12 rows (karık); hover a row for its moisture, last watering, estimated fruit and first ripe date; click for the
-   calculation behind the count. Toggle 💧 Nem / 🍅 Hasat. The seed plants two problems: row 7's drip line was
-   skipped (the forecast says it reaches the review level at about 11:00) and row 7 has a leaf-spot note. Ask "7. karık nasıl?" in the box below the map.
-1. **Assistant**: "Bu sabah 7'de 140 litre suladım." The assistant saves event #N and confirms it.
-   Then: "Aslında 130 litreydi." It corrects the event and keeps the previous value.
-2. **Photos**: upload a row photo (sample label `row-3`, one photo = row). The worker counts visible
-   tomatoes and ripeness; correct the count if needed.
-3. **Estimates**: pick several row samples; get visible fruit and kg for the field, with assumptions.
-   First harvest: cultivar + transplant date give a date, or the remaining degree-days if the forecast is too short.
-4. **Field & weather**: replayed soil moisture and the forecast run available at the field time.
-   Advance the replay clock from the sidebar.
-5. **Monitoring → Failure drill**: arm 3 failures for `fruit`, analyse a photo. The job retries with
-   backoff, then fails and raises an alert. Press *Retry* on the Photos page and it succeeds without a duplicate run.
-6. **Model**: press *Let 7 days pass* a few times. The worker logs forecasts, scores them against the sensor, notices
-   shifted inputs, trains a challenger, runs it in shadow and promotes or rejects it. *Roll back* undoes a promotion.
+1. **Tarla**: the headline says what needs attention first. The seed plants two problems: row 7's drip line was skipped (the
+   forecast says it dries out at about 11:00) and row 7 has a leaf-spot note. **Drag the 48-hour line** (or press play): the
+   sun moves and the soil dries as the model expects, and row 7 crosses the limit. *Nem* and *Hasat* recolour the field.
+2. Click row 7, then **Sula**: the watering is saved, the row turns dark and the warning goes away. *Geri al* undoes it.
+3. **Nisaba'ya sor** (needs a DeepSeek key): "Bu sabah 7'de 140 litre suladım", then "Aslında 130 litreydi". The assistant
+   saves the event and corrects it; the previous value is kept. *Günlük* shows and edits the same records.
+4. **Fotoğraflar**: add a photo of a row. The worker counts tomatoes and ripeness; correct the count if needed.
+5. **Model**: press *7 gün ilerlet* a few times. The worker logs forecasts, scores them against the sensor, notices shifted
+   inputs, trains a challenger, runs it in shadow and promotes or rejects it. *Önceki sürüme dön* undoes a promotion.
+6. **Sistem → Arıza tatbikatı**: break the next photo analysis on purpose. The job retries with backoff and succeeds
+   without a duplicate run; after three failures it raises an alert and can be retried by hand.
 7. **Restart**: stop and start `run_dev.sh`; the diary, analyses and conversation are still there.
 
 ## Results

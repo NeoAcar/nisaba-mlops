@@ -52,7 +52,8 @@ jobs:
           curl -sf localhost:8000/ready
           test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/events)" = 401
           curl -sf -H "X-API-Key: ci-secret" localhost:8000/forecast/moisture | python -c "import json,sys; assert json.load(sys.stdin)['source'] == 'trained'"
-          curl -sf localhost:8501/_stcore/health
+          curl -sf localhost:8501/healthz
+          curl -sf localhost:8501/api/twin | python -c "import json,sys; assert len(json.load(sys.stdin)['rows']) == 12"
       - name: Service logs
         if: always()
         run: docker compose logs --tail 60

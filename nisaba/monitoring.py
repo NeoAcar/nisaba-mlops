@@ -203,43 +203,48 @@ def overview(conn: sqlite3.Connection) -> dict:
 
 
 def alerts(o: dict) -> list[dict]:
+    """`kind` is stable for clients that write their own text; `message` is the plain English version."""
     found = []
+
+    def add(level: str, kind: str, message: str) -> None:
+        found.append({"level": level, "kind": kind, "message": message})
+
     if not o["worker"]["alive"]:
-        found.append({"level": "critical", "message": "No live inference worker (no heartbeat in the last 30 s)."})
+        add("critical", "worker_down", "No live inference worker (no heartbeat in the last 30 s).")
     jobs = o["jobs"]
     if jobs["by_status"]["queued"] >= BACKLOG_ALERT:
-        found.append({"level": "warning", "message": f"{jobs['by_status']['queued']} analysis jobs are waiting."})
+        add("warning", "jobs_waiting", f"{jobs['by_status']['queued']} analysis jobs are waiting.")
     if jobs["recent_failures"]:
-        found.append({"level": "warning", "message": f"{jobs['by_status']['failed']} analysis job(s) failed; "
-                      "see recent failures."})
+        add("warning", "jobs_failed", f"{jobs['by_status']['failed']} analysis job(s) failed; "
+                      "see recent failures.")
     if o["data"]["sensor"].get("status") in ("stale", "no_data", "error"):
-        found.append({"level": "warning", "message": f"Sensor feed is {o['data']['sensor'].get('status')} at the "
-                      "current replay time."})
+        add("warning", "sensor", f"Sensor feed is {o['data']['sensor'].get('status')} at the "
+                      "current replay time.")
     if o["llm"]["errors"]:
-        found.append({"level": "warning", "message": f"{o['llm']['errors']} assistant LLM call(s) failed in 24 h. "
-                      f"Last: {o['llm']['last_error']}"})
+        add("warning", "assistant", f"{o['llm']['errors']} assistant LLM call(s) failed in 24 h. "
+                      f"Last: {o['llm']['last_error']}")
     if o["requests"]["errors_5xx"]:
-        found.append({"level": "warning", "message": f"{o['requests']['errors_5xx']} API 5xx responses in 24 h."})
+        add("warning", "api_errors", f"{o['requests']['errors_5xx']} API 5xx responses in 24 h.")
     drop = o["model_quality"]["fruit_confidence"]["drop"]
     if drop is not None and drop > CONFIDENCE_DROP_ALERT:
-        found.append({"level": "warning", "message": f"Fruit detection confidence fell by {drop:.2f} versus the "
-                      "baseline; recent photos may differ from the evaluation set."})
+        add("warning", "photo_confidence", f"Fruit detection confidence fell by {drop:.2f} versus the "
+                      "baseline; recent photos may differ from the evaluation set.")
     rate = o["model_quality"]["photo_quality_flag_rate"]
     if rate is not None and rate > 0.5:
-        found.append({"level": "info", "message": "Over half of recent photos have quality flags (dark/blurry)."})
+        add("info", "photo_quality", "Over half of recent photos have quality flags (dark/blurry).")
     mm = o["moisture_model"]
     if mm["sensor_check"] != "ok":
-        found.append({"level": "critical", "message": f"Live sensor data was rejected ({mm['sensor_check']}). Moisture "
-                      "forecasts and retraining are paused. Check the probe and the gateway's units."})
+        add("critical", "sensor_rejected", f"Live sensor data was rejected ({mm['sensor_check']}). Moisture "
+                      "forecasts and retraining are paused. Check the probe and the gateway's units.")
     h, limits = mm["health"], params()["continual"]
     if h and h["error_ratio"] is not None and h["error_ratio"] >= limits["mae_ratio"]:
-        found.append({"level": "warning", "message": f"Moisture forecast error is {h['error_ratio']:.1f}x the expected "
-                      f"level (v{h['version']}). A challenger is trained automatically; see the Model page."})
+        add("warning", "model_error", f"Moisture forecast error is {h['error_ratio']:.1f}x the expected "
+                      f"level (v{h['version']}). A challenger is trained automatically; see the Model page.")
     if h and len(h["drift"]["drifted"]) >= limits["drift_features"]:
-        found.append({"level": "info", "message": f"Inputs of the moisture model have shifted since training: "
-                      f"{', '.join(h['drift']['drifted'])}."})
+        add("info", "model_drift", f"Inputs of the moisture model have shifted since training: "
+                      f"{', '.join(h['drift']['drifted'])}.")
     if not all(m["ok"] for m in o["models"] if not m["optional"]):
-        found.append({"level": "critical", "message": "A pinned model file is missing or has the wrong size."})
+        add("critical", "model_file", "A pinned model file is missing or has the wrong size.")
     return found
 
 

@@ -18,7 +18,7 @@ from ..settings import get_settings
 
 RETRY_STATUS = {429, 500, 502, 503, 504}
 OUTAGE = ("Asistan şu an yanıt veremiyor. Tarla haritası, tahminler, günlük ve fotoğraf analizi çalışmaya devam "
-          "ediyor; kayıtlarını Field diary sayfasından girebilirsin.")
+          "ediyor; kayıtlarını Günlük sayfasından girebilirsin.")
 
 log = logging.getLogger("nisaba.llm")
 
