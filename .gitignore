@@ -21,3 +21,5 @@ slayt/
 # Unpacked raw data; the pinned archive is in data/raw
 data/interim/
 data/processed/season_forecasts.parquet
+# Backup recording of the demo (50 MB, kept locally)
+reports/presentation/demo_backup.mp4
