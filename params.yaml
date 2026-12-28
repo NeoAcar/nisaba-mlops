@@ -24,5 +24,6 @@ continual:
   mae_ratio: 1.3             # live error / error expected at training time
   drift_ks: 0.45             # KS distance that counts as drift for one feature
   drift_features: 2          # how many drifted model inputs raise the trigger
+  shadow_test: true          # false: every new model goes live untested (only used by the season experiment)
   shadow_days: 4             # least time a challenger runs in shadow
   promote_probability: 0.8   # bootstrap probability that the challenger is better

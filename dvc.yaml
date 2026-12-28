@@ -32,3 +32,14 @@ stages:
       - data/processed/season_forecasts.parquet
     metrics:
       - reports/ml/season.json: {cache: false}
+  uncertainty:
+    cmd: python scripts/season_uncertainty.py
+    deps: [data/processed/season_forecasts.parquet, scripts/season_uncertainty.py]
+    metrics:
+      - reports/ml/uncertainty.json: {cache: false}
+  bad_release:
+    cmd: python -m nisaba.ml.bad_release
+    deps: [data/processed/hourly.parquet, models/moisture/model.joblib, nisaba/ml/bad_release.py, nisaba/ml/continual.py]
+    params: [data, features, split, train, continual]
+    metrics:
+      - reports/ml/bad_release.json: {cache: false}

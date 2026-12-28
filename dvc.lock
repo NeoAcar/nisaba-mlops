@@ -143,16 +143,16 @@ stages:
       size: 57365
     - path: nisaba/ml/continual.py
       hash: md5
-      md5: 38e41ff890244332f5cb8695489dafd9
-      size: 16274
+      md5: d70620b247dfedc5833dee73b969d71f
+      size: 16582
     - path: nisaba/ml/deployments.py
       hash: md5
       md5: 25f80ca1aad5f04e1adf3c7ae3ff20eb
       size: 4635
     - path: nisaba/ml/season.py
       hash: md5
-      md5: 85182ed2097e3efb05a7d06b82945b26
-      size: 10822
+      md5: 7603e4c911a405c6f8e738f295639b6f
+      size: 11117
     params:
       params.yaml:
         continual:
@@ -164,6 +164,7 @@ stages:
           mae_ratio: 1.3
           drift_ks: 0.45
           drift_features: 2
+          shadow_test: true
           shadow_days: 4
           promote_probability: 0.8
         data:
@@ -190,9 +191,84 @@ stages:
     outs:
     - path: data/processed/season_forecasts.parquet
       hash: md5
-      md5: ddc3c1498ccb25aae7e70b8b283a68b3
-      size: 570166
+      md5: 07126d18c0bbfb7f0df7a13779c25d77
+      size: 670569
     - path: reports/ml/season.json
       hash: md5
-      md5: 1a1febaa4f7380eb32a1244a9f0876e9
-      size: 22464
+      md5: b5b24dc5c6696c890182b45d5a86f605
+      size: 28917
+  uncertainty:
+    cmd: python scripts/season_uncertainty.py
+    deps:
+    - path: data/processed/season_forecasts.parquet
+      hash: md5
+      md5: 07126d18c0bbfb7f0df7a13779c25d77
+      size: 670569
+    - path: scripts/season_uncertainty.py
+      hash: md5
+      md5: 9fc2f3359aa66d6d6470134457ee55aa
+      size: 2609
+    outs:
+    - path: reports/ml/uncertainty.json
+      hash: md5
+      md5: 836eb53b495ff8c752f212409fd5d346
+      size: 1681
+  bad_release:
+    cmd: python -m nisaba.ml.bad_release
+    deps:
+    - path: data/processed/hourly.parquet
+      hash: md5
+      md5: d5cb4d614929a87d30df931a1b825891
+      size: 121832
+    - path: models/moisture/model.joblib
+      hash: md5
+      md5: df970a66f56a00bab95baa6ff86ef11a
+      size: 57365
+    - path: nisaba/ml/bad_release.py
+      hash: md5
+      md5: dfd3eed492358bd1edfe353355a892da
+      size: 3288
+    - path: nisaba/ml/continual.py
+      hash: md5
+      md5: d70620b247dfedc5833dee73b969d71f
+      size: 16582
+    params:
+      params.yaml:
+        continual:
+          tick_hours: 6
+          window_days: 7
+          policy: triggered
+          cooldown_days: 5
+          max_age_days: 21
+          mae_ratio: 1.3
+          drift_ks: 0.45
+          drift_features: 2
+          shadow_test: true
+          shadow_days: 4
+          promote_probability: 0.8
+        data:
+          own_farm: 1
+        features:
+          jump_pct: 0.25
+          origin_step_hours: 2
+        split:
+          production_start: '2025-03-01'
+          cv_folds: 3
+          cv_fold_days: 7
+        train:
+          farms: both
+          model: gbdt
+          ridge_alpha: 1000.0
+          gbdt:
+            max_iter: 200
+            learning_rate: 0.04
+            max_leaf_nodes: 4
+            min_samples_leaf: 80
+            l2_regularization: 5.0
+          calibration_days: 14
+          seed: 7
+    outs:
+    - path: reports/ml/bad_release.json
+      hash: md5
+      md5: 077dad0c793d7c0f54d73851997d60cf
+      size: 1733

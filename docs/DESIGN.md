@@ -35,7 +35,7 @@ builds on, what we decided, the evidence, and what did not work. Numbers come fr
 ## 3. Labels and features (W04, W05)
 
 - **Labels are free**: up to 48 h later the sensor shows the outcome. Windows with watering or rain (11 % of the season's forecasts) get no
-  label, since they answer another question. This is also a bias: the error on rainy days is unknown.
+  label, since they answer another question. This is also a bias: the error on such days is unknown.
 - **Leakage we found in our own product**: the "too dry" level was the 10th percentile of the *whole* sensor file,
   including the future (9.82 instead of 9.57). A row was called dry although nobody could have known that level yet. It is
   fixed and tested.
@@ -62,15 +62,19 @@ every run is in MLflow and `reports/ml/search.json`.
 Trees with 6 leaves scored 0.191 and dropping the drying history 0.185. With three folds such gaps are noise, so we kept
 the setting chosen first instead of chasing them.
 
-On the season after deployment the model has 25 % less error than "no change" and 19 % less than Chronos-2, the
-pretrained 478 MB model we used before. **Slices** show where it is weak:
+On the season after deployment the model has 25 % less error than "no change" (95 % interval 5 to 46 %, whole weeks
+resampled) and 19 % less than Chronos-2, the pretrained 478 MB model we used before (-1 to 40 %). Eight weeks are too few to
+call it better than Chronos-2; what is certain is that it is about 8,700 times smaller. **Slices** show where it is weak:
 
 | Error by slice | No change | Chronos-2 | Ours |
 |---|---:|---:|---:|
 | March | 0.396 | 0.358 | 0.241 |
-| April (rain starts) | 0.476 | 0.453 | 0.434 |
-| Within 3 days of watering | 0.747 | 0.740 | 0.563 |
+| April | 0.476 | 0.453 | 0.434 |
+| Within 3 days of watering or rain | 0.747 | 0.740 | 0.563 |
 | Dry spell | 0.287 | 0.245 | 0.214 |
+
+April looks bad because of three days: on 21-23 April the soil went from its wettest state of the season down by 5.6 points
+within a day, and no method saw it coming. These days cause 58 % of April's error; without them April is at 0.215.
 
 - **Behaviour tests**: a probe that reads 2 points too high must not change the predicted drying; two days without water
   must end drier.
@@ -112,13 +116,27 @@ better. Anything else is rejected with the reason. All of this is on the *Model*
 | Policy | Trainings | Error | Promoted |
 |---|---:|---:|---:|
 | Never retrain | 0 | 0.322 | – |
-| Weekly | 7 | 0.319 | 1 |
-| When triggered | 9 | 0.320 | 3 |
+| Weekly | 7 | 0.318 | 1 |
+| When triggered | 9 | 0.319 | 3 |
 
-Retraining gained about 1 %. The features were chosen to be stable, and April's extra error comes from rain, which no
-amount of retraining predicts. Weekly retraining is as good and simpler. The part that earned its place is the gate: it kept
-12 of 16 newly trained models out. The performance trigger also fired after calm weeks, when the expected error was measured
-on easy days; measuring it relative to the "no change" rule would be fairer.
+Retraining gained about 1 %, which is within noise. The features were chosen to be stable, so there was little to repair.
+Weekly retraining is as good as triggers and simpler. The performance trigger also fired after calm weeks, when the expected
+error was measured on easy days; measuring it relative to the "no change" rule would be fairer.
+
+**What is the shadow test worth?** It kept 12 of 16 new models out, but with healthy models that changed nothing: weekly
+retraining without the test had the same error (0.318). It is insurance, so we caused two accidents that raise no error message
+and compared the following week (`reports/ml/bad_release.json`):
+
+| Mistake in one weekly training | With shadow test | Without |
+|---|---:|---:|
+| Watering filter typed as 2.5 instead of 0.25 | rejected, 0.379 | live, 0.407 |
+| Only the last 20 days were loaded | rejected, 0.379 | live, 0.392 |
+
+The healthy model of that day was rejected too (live without the test: 0.387). The test does not recognise mistakes; it turns
+away whatever is not clearly better. One week and two mistakes show the mechanism, not a rate.
+
+**Not fully blind.** The model was chosen before 1 March. The drift rule (count only inputs the model reads, two instead of three)
+was changed once after a first run over the season, so the result of the triggered policy is slightly favoured.
 
 **Photos have no labels**, so we damaged the 16 test photos on purpose:
 
@@ -165,5 +183,5 @@ retake the photo, not a filter.
 - Row differences on the map are rules, not measurements; one probe stands for the field.
 - The assistant has functional tests but no scored set of conversations.
 - No shared DVC remote, and one machine: a disk failure loses the records unless `var/` is backed up.
-- Next: judge live error relative to the "no change" rule, use the rain forecast to say when "if nobody waters" will not hold, and
+- Next: judge live error relative to the "no change" rule, handle the fast drainage after a soaking, and
   a season on a real field with two probes.

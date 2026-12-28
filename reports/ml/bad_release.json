@@ -1,0 +1,62 @@
+[
+  {
+    "mistake": "no mistake",
+    "shadow_test": true,
+    "version": 3,
+    "stage": "rejected",
+    "decision": "not clearly better: 0.145 against 0.146 (probability better 65%)",
+    "claimed_error_at_training": 0.166,
+    "error_served_in_following_week": 0.3786,
+    "forecasts": 488
+  },
+  {
+    "mistake": "no mistake",
+    "shadow_test": false,
+    "version": 3,
+    "stage": "retired",
+    "decision": "no shadow test",
+    "claimed_error_at_training": 0.166,
+    "error_served_in_following_week": 0.3867,
+    "forecasts": 488
+  },
+  {
+    "mistake": "watering filter 2.5 instead of 0.25",
+    "shadow_test": true,
+    "version": 3,
+    "stage": "rejected",
+    "decision": "not clearly better: 0.147 against 0.146 (probability better 44%)",
+    "claimed_error_at_training": 0.2139,
+    "error_served_in_following_week": 0.3786,
+    "forecasts": 488
+  },
+  {
+    "mistake": "watering filter 2.5 instead of 0.25",
+    "shadow_test": false,
+    "version": 3,
+    "stage": "retired",
+    "decision": "no shadow test",
+    "claimed_error_at_training": 0.2139,
+    "error_served_in_following_week": 0.4074,
+    "forecasts": 488
+  },
+  {
+    "mistake": "only the last 20 days were loaded",
+    "shadow_test": true,
+    "version": 3,
+    "stage": "rejected",
+    "decision": "not clearly better: 0.151 against 0.146 (probability better 3%)",
+    "claimed_error_at_training": 0.1708,
+    "error_served_in_following_week": 0.3786,
+    "forecasts": 488
+  },
+  {
+    "mistake": "only the last 20 days were loaded",
+    "shadow_test": false,
+    "version": 3,
+    "stage": "retired",
+    "decision": "no shadow test",
+    "claimed_error_at_training": 0.1708,
+    "error_served_in_following_week": 0.3921,
+    "forecasts": 488
+  }
+]

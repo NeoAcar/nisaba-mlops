@@ -24,6 +24,7 @@ from ..settings import PROJECT_ROOT
 
 END = "2025-04-25 23:00"
 POLICIES = ("frozen", "scheduled", "triggered")
+NO_GATE = "scheduled_no_gate"  # weekly retraining, every new model goes live: what is the shadow test worth?
 OUT = PROJECT_ROOT / "reports" / "ml"
 
 
@@ -52,7 +53,9 @@ def simulate(policy: str, fault: bool = False) -> dict:
         from . import continual, deployments, params
         reset_settings()
         cfg = copy.deepcopy(params())
-        cfg["continual"]["policy"] = policy
+        cfg["continual"]["policy"] = policy.removesuffix("_no_gate")
+        if policy == NO_GATE:
+            cfg["continual"]["shadow_test"] = False
         feed = continual.replay_feed()
         if fault:
             feed = _scale_temperature(feed, pd.Timestamp("2025-03-10 09:00"), pd.Timestamp("2025-03-12 09:00"))
@@ -135,7 +138,7 @@ def main() -> None:
     cfg = params()
     started = time.perf_counter()
     with ProcessPoolExecutor(max_workers=4) as pool:
-        jobs = {p: pool.submit(simulate, p) for p in POLICIES}
+        jobs = {p: pool.submit(simulate, p) for p in (*POLICIES, NO_GATE)}
         drill_job = pool.submit(simulate, "triggered", True)
         runs, drill = {p: j.result() for p, j in jobs.items()}, drill_job.result()
 
@@ -163,7 +166,8 @@ def main() -> None:
     threshold = float(before.quantile(0.10))
     named = {"persistence": "base", "linear drying": "linear", "repeat yesterday": "yesterday",
              "Chronos-2 zero-shot": "chronos_p50", "trained, frozen": "frozen_p50",
-             "trained, weekly retraining": "scheduled_p50", "trained, triggered retraining": "triggered_p50"}
+             "trained, weekly retraining": "scheduled_p50", "trained, triggered retraining": "triggered_p50",
+             "trained, weekly, no shadow test": f"{NO_GATE}_p50"}
     named = {k: v for k, v in named.items() if v in base}
     month = base["origin"].str[:7].replace("2025-02", "2025-03")
     since = pd.to_datetime(base["origin"]).map(F.state_features(hourly, cfg["features"]["jump_pct"])["hours_since_wet"])

@@ -1,0 +1,288 @@
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{iclr2027_conference,times}
+\usepackage{graphicx,booktabs,enumitem,wrapfig,microtype,caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\captionsetup{font=small,skip=3pt}
+\setlist{nosep,leftmargin=1.2em}
+\iclrfinalcopy
+
+\title{Nisaba: a Soil-Moisture Forecaster\\ with a Safety Net}
+\author{Abdullah Vefa Yank{\i}n \quad Emin Acar \quad Mustafa Kerem Bulut\\
+\normalfont Istanbul Technical University \quad \small\url{https://github.com/NeoAcar/nisaba-mlops}}
+
+\begin{document}
+\maketitle
+% The style file prints "Published as a conference paper at ICLR"; this is a course report.
+\lhead{YZV 448E MLOps, Fall 2026: final project report}
+\thispagestyle{fancy}
+\vspace{-22pt}
+
+\begin{abstract}
+A tomato grower must decide every morning which row to water. Nisaba warns before a row gets too dry, and this report is about
+keeping that warning trustworthy after release. We trained a 55\,KB model that forecasts soil moisture 48\,h ahead and
+replayed eight weeks of production with it. Its error is 25\,\% below assuming no change (95\,\% interval 5 to 46\,\%).
+The sensor itself delivers the labels, so the system scores its own forecasts, stops on broken data and tests every new
+model in the shadow of the current one. Retraining gained only 1\,\%. The shadow test did not lower the error of
+healthy models, but it stopped both faulty releases that we planted.
+\end{abstract}
+
+\begin{figure}[h]
+\vspace{-4pt}
+\centering
+\includegraphics[width=\linewidth]{graphical_abstract.pdf}
+\caption{Graphical abstract. The grower gets an early warning. Bad data and unproven models do not get through.}
+\label{fig:ga}
+\vspace{-6pt}
+\end{figure}
+
+\section{Problem and product}
+The evidence for a watering decision is scattered over memory, a few photos, one soil probe and a weather app. Nisaba puts it
+on a map of the field, row by row, with a 48\,h moisture forecast (Figure~\ref{fig:screens}). Around it sit a diary, fruit counts from photos, a
+leaf-disease screen and a Turkish chat assistant that answers from the stored records.
+The business goal, \emph{no row dries out unnoticed}, becomes a regression target: soil moisture for the next 48\,h
+\emph{if nobody waters}. A direct ``water now'' classifier would need labels that nobody has and would replace the grower's
+judgement. The grower wants an early warning, an adviser wants to trace a number, and we as operators want to notice
+failures without field visits.
+
+\textbf{Related work.} Most of the effort and many failures of production ML lie outside the model \citep{sculley,huyen}, and
+\citet{breck} turn this into concrete tests for data, model and monitoring, several of which we adopt. Our photo models are pretrained and pinned
+\citep{dinov2,tomatoyolo}; the forecaster is the one model we train, and it carries the full lifecycle. Its predecessor
+in our product was Chronos-2, a pretrained time-series model used without training \citep{chronos2}.
+
+\begin{figure}[!htb]
+\vspace{-4pt}
+\centering
+\includegraphics[width=0.495\linewidth]{screen_field.png}\hfill
+\includegraphics[width=0.495\linewidth]{screen_model.png}
+\caption{The product. Left: the grower's map; row 7 reaches the dry level (dashed) if nobody waters. Right: our view three weeks
+later; v2 is in service and v4 is being tested in shadow.}
+\label{fig:screens}
+\vspace{-8pt}
+\end{figure}
+
+\section{Data and features}
+\textbf{Data.} EcoIrrigate \citep{ecoirrigate} has 15-minute soil moisture, temperature and pressure from two farms in Kolkata,
+5 January to 25 April 2025 (21{,}312 readings, CC BY 4.0). We replay farm 1 as the live field. Training and live data pass the
+same checks: file checksum, physical range, stuck probe, gaps and duplicates.
+
+\textbf{Labels are free, with a bias.} Up to 48\,h after a forecast the probe shows the outcome. Windows with
+watering or rain (11\,\% of the forecasts) get no label, because they do not answer ``if nobody waters''.
+
+\textbf{Features.} The inputs describe drying: change over the last 1 to 48\,h, time since the last wetting, clock hour and
+horizon. One function computes them for training and serving, and a test requires both to be identical. Adding weather
+\emph{raised} the validation error from 0.194 to 0.214: temperature climbs with the season, so the model meets values
+it has never seen. We monitor weather but do not feed it to the model.
+
+\textbf{A leak in our own product.} The ``too dry'' level was the 10th percentile of the whole sensor file, future
+included: 9.82 instead of 9.57. The map called a row dry because of readings that had not happened yet. After the fix it says the row
+will reach the level at about 11:00, which is also the more useful message.
+
+\section{Training and operation}
+\textbf{Selection} used three one-week folds before 1 March, split by time, with only labels already known at the training
+time. Validation error: no change 0.427, yesterday's drying rate 0.321, ridge regression 0.246, gradient-boosted trees
+with four leaves 0.194. We took the trees. DVC versions data, parameters and outputs, MLflow records the runs, and
+CI rebuilds the model and fails if it differs from the committed one or loses to a simple rule.
+
+\begin{figure}[!htb]
+\vspace{-2pt}
+\centering
+\begin{tikzpicture}[font=\scriptsize, >={Stealth[length=1.6mm]}, node distance=3.4mm,
+  b/.style={draw=black!55, rounded corners=1.5pt, align=center, minimum height=7mm, inner xsep=2.6pt, inner ysep=1.5pt},
+  o/.style={b, fill=orange!10}, l/.style={b, fill=blue!7}, stop/.style={align=center, text=red!65!black}]
+\node[o] (raw) {Sensor file\\checksum};
+\node[o, right=of raw] (val) {Check data};
+\node[o, right=of val] (fea) {Shared\\features};
+\node[o, right=of fea] (sea) {Select + train\\(MLflow)};
+\node[o, right=of sea] (v1) {Model v1};
+\node[right=2mm of v1, align=left] {\textbf{Before release}\\one DVC pipeline};
+\node[l, below=9mm of raw] (chk) {Check\\live data};
+\node[l, right=of chk] (log) {Log\\forecast};
+\node[l, right=of log] (lab) {Attach\\outcome};
+\node[l, right=of lab] (cmp) {Compare with\\training};
+\node[l, right=of cmp] (ret) {Retrain};
+\node[l, right=of ret] (sha) {Shadow\\test};
+\node[l, right=of sha, fill=green!12] (liv) {In service};
+\node[stop, below=2.6mm of chk] (pau) {pause + alert};
+\node[stop, below=2.6mm of sha] (rej) {reject};
+\foreach \a/\b in {raw/val,val/fea,fea/sea,sea/v1,chk/log,log/lab,lab/cmp,cmp/ret,ret/sha,sha/liv} \draw[->] (\a) -- (\b);
+\draw[->, red!65!black] (chk) -- (pau); \draw[->, red!65!black] (sha) -- (rej);
+\draw[->] (v1.south) -- ++(0,-2.4mm) -| (liv.north);
+\draw[->] (liv.south) -- ++(0,-6.6mm) -| node[pos=0.25, below=-0.5mm] {\textbf{After release}: every 6\,h; rollback by one click} (log.south);
+\end{tikzpicture}
+\caption{Lifecycle of the forecaster. Training and serving share the data checks and the feature code.}
+\label{fig:loop}
+\vspace{-6pt}
+\end{figure}
+
+\textbf{Serving.} FastAPI answers from the version in service. If there is none it falls back to Chronos-2, then to
+yesterday's rate, marked as a simple estimate. A worker with a retrying queue runs photo models and the loop below. With 32
+simultaneous users, one API process serves 31 field maps per second and four serve 108, without errors. Eight-bit
+weights shrank the leaf model from 88 to 25\,MB but changed the result on 2 of 15 photos, so we kept the original.
+
+\textbf{The loop} (Figure~\ref{fig:loop}) runs every 6\,h of field time. (1) Check the live data; if it fails, pause and alert. (2) Log features and
+forecasts. (3) Attach outcomes. Daily, it (4) compares error and inputs with training. For inputs we use the Kolmogorov-Smirnov
+distance, not its $p$-value \citep{rabanser}, since readings hours apart are not independent. (5) If a trigger fires, it retrains. (6) The new
+model runs in \emph{shadow} for at least four days and goes live only if a day-wise bootstrap gives at least 80\,\% probability
+that it is better. One click rolls back. We chose shadow over A/B testing because one field has one stream of forecasts;
+splitting it would halve the evidence.
+
+\textbf{Trade-offs.} Everything runs on one machine at the farm: photos stay private, there is no cloud bill, and the forecast needs no internet, but a
+disk failure loses the records unless they are backed up. SQLite and one worker replace a database server, a message broker and a scheduler. That is
+enough for one field and would be the first thing to change for many. We bought the vision and language models and built the
+loop, because ``if nobody waters'' labels are specific to this product.
+
+\section{Results}
+\begin{table}[!htb]
+\vspace{-2pt}
+\small\centering
+\begin{minipage}[t]{0.55\linewidth}\centering
+\caption{Mean absolute error in points of soil moisture, 1 March to 25 April: 220 forecast times, 3{,}521 forecasts. The model was chosen
+before this period.}
+\label{tab:main}
+\begin{tabular}[t]{@{}lccc@{}}
+\toprule
+ & 1--48\,h & 24\,h & 48\,h\\
+\midrule
+No change & 0.429 & 0.455 & 0.722\\
+Yesterday's drying rate & 0.463 & 0.473 & 0.866\\
+Chronos-2 (478\,MB) & 0.398 & 0.431 & 0.780\\
+Ours, never retrained (55\,KB) & 0.322 & 0.363 & 0.544\\
+Ours, weekly (7 trainings) & 0.318 & 0.354 & 0.539\\
+Ours, triggered (9 trainings) & 0.319 & 0.352 & 0.544\\
+Ours, weekly, no shadow test & 0.318 & 0.355 & 0.542\\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.41\linewidth}\centering
+\caption{A mistake is planted in the training of 15 March. Error served to the grower in the following week.}
+\label{tab:bad}
+\begin{tabular}[t]{@{}lcc@{}}
+\toprule
+ & \multicolumn{2}{c}{Shadow test}\\
+Mistake & on & off\\
+\midrule
+None & 0.379 & 0.387\\
+Watering filter typo & 0.379 & 0.407\\
+Only 20 days loaded & 0.379 & 0.392\\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\vspace{-6pt}
+\end{table}
+
+\textbf{A small model is enough} (Table~\ref{tab:main}). The model beats ``no change'' by 25\,\% (5 to 46\,\%, whole weeks
+resampled). Its lead over Chronos-2 is 19\,\% with an interval of $-1$ to 40\,\%, so eight weeks do not prove it better, only
+that a model about 8{,}700 times smaller suffices.
+
+\textbf{Where it fails} (Figure~\ref{fig:season}). On 21--23 April the soil fell by 5.6 points within a day, just after its wettest state of the season.
+No method foresaw it, and these three days cause 58\,\% of April's error; without them April is at 0.215. Errors concentrate after a wetting (Table~\ref{tab:slices}). Probe noise of 0.05 points is harmless, but 0.1 raises the error from 0.317 to 0.522 because noise starts to look
+like watering. The 10--90\,\% band covers 74\,\% of the outcomes instead of 80\,\%.
+
+\begin{figure}[!htb]
+\vspace{-4pt}
+\centering
+\includegraphics[width=\linewidth]{season.pdf}
+\vspace{-12pt}
+\caption{Eight weeks of production with triggered retraining (log scale). Three of nine new models went live; crosses mark the
+six that were rejected.}
+\label{fig:season}
+\vspace{-8pt}
+\end{figure}
+
+\textbf{Retraining gained about 1\,\%}, within noise. The features were chosen to be stable, so there was little to repair, and a weekly
+schedule did as well as triggers. Drift alarms were frequent and mostly harmless. We changed the drift rule once after a first run over
+these weeks (count only inputs the model reads), so the triggered row is not a fully blind test; the others are unaffected.
+
+\textbf{The shadow test is insurance.} It turned away 12 of 16 new models, yet with healthy models the error is the same without it.
+We therefore planted two mistakes that raise no error message (Table~\ref{tab:bad}). The test stopped both; without it the
+grower would have received forecasts 4 to 8\,\% worse for a week. It also rejected the healthy model of that day: it does not recognise
+mistakes, it turns away whatever is not clearly better. This is one week and two mistakes, so it shows the mechanism, not a rate.
+
+\textbf{Bad data is not drift.} When we made the gateway report Fahrenheit for two days, the next check paused forecasting and
+retraining, raised one alert, and resumed once a clean day had passed.
+
+\begin{table}[!htb]
+\vspace{-2pt}
+\small\centering\setlength{\tabcolsep}{3.5pt}
+\begin{minipage}[t]{0.52\linewidth}\centering
+\caption{Error by slice (Same: no change).}
+\label{tab:slices}
+\begin{tabular}[t]{@{}lccc@{}}
+\toprule
+ & Same & Chronos-2 & Ours\\
+\midrule
+March & 0.396 & 0.358 & 0.241\\
+April & 0.476 & 0.453 & 0.434\\
+$\leq$\,3 days after wetting & 0.747 & 0.740 & 0.563\\
+Dry spell & 0.287 & 0.245 & 0.214\\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.44\linewidth}\centering
+\caption{Damaged photos (16 photos).}
+\label{tab:photos}
+\begin{tabular}[t]{@{}lccc@{}}
+\toprule
+ & Recall & Confid. & Flagged\\
+\midrule
+Original & 0.96 & 0.85 & 5/16\\
+Dark & 0.90 & 0.84 & 14/16\\
+Blurred & 0.90 & 0.77 & 16/16\\
+Very blurred & 0.25 & 0.64 & 16/16\\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\vspace{-6pt}
+\end{table}
+
+\textbf{Photos have no labels in production}, so we damaged labelled ones to see which signal moves (Table~\ref{tab:photos}).
+Strong blur cuts recall from 0.96 to 0.25 without any error message. The photo-quality flag reacts before the confidence drops, but it also
+flags 5 of 16 good photos, so we show it as a hint and do not block. These photos come from the detector's own
+collection and say nothing about accuracy in a new field.
+
+\section{Responsible use, limits and conclusion}
+\textbf{People.} Nisaba gives no irrigation or pesticide doses, and growers can correct every photo result. \textbf{Privacy.} Photos stay on the farm's
+machine and lose their GPS position; the chat provider sees text and structured results, and everything else works
+without it. \textbf{Fairness.} The forecaster knows two farms, one city and one season. Other soils will get worse
+forecasts, which the live error makes visible. \textbf{Security.} Services listen locally, an API key can protect every route, and
+a model file with a wrong checksum is not opened, since it could run code.
+
+\textbf{Limits.} Photos, probe and harvest records come from different public sources, so accuracy on one real tomato field
+is unproven. The field never fell below the review level without a wetting, so we measured false warnings (5 in 220) but
+no caught events. One probe stands for all rows.
+
+\textbf{What measuring changed.} We expected retraining and the shadow test to lower the error; neither did so measurably. We first blamed April's error on rainy weather in general, until the data showed three days of extreme drainage. We expected
+a compressed leaf model to behave the same, and it changed diagnoses.
+
+\textbf{Conclusion.} Most of the value came from unglamorous parts: a leak found, inputs left out, broken data
+refused. A small model with a safety net was easier to trust than a large one without. Next we would judge live error relative to ``no change'' and test a season with two probes on a real field.
+
+\textbf{Contributions.} A.\,V.~Yank{\i}n: field data, sensor and weather replay, quantity and harvest estimates.
+M.\,K.~Bulut: computer vision, model registry, worker, evaluation. E.~Acar: assistant, API, interface, deployment, monitoring,
+end-to-end tests.
+
+\textbf{AI use statement.} We used generative AI (Claude, Anthropic) to search literature and data, propose ideas, design methodology and
+experiments, implement methods and code, clean data, interpret results, and draft this report and its figures. The product's chat uses DeepSeek.
+The demo diary is invented and enters no result. AI-written code is covered by 79 automated tests, and the results come from
+scripts in the repository. We take responsibility for the final content.
+
+\begingroup
+\small
+\setlength{\bibsep}{1.5pt}
+\renewcommand{\refname}{\normalsize References}
+\begin{thebibliography}{9}
+\bibitem[Ansari et~al.(2025)]{chronos2} A.~F. Ansari, O.~Shchur, J.~K\"uken, et~al. Chronos-2: From univariate to universal forecasting. arXiv:2510.15821, 2025.
+\bibitem[Breck et~al.(2017)]{breck} E.~Breck, S.~Cai, E.~Nielsen, M.~Salib, D.~Sculley. The ML test score: A rubric for ML production readiness and technical debt reduction. \emph{IEEE Big Data}, 2017.
+\bibitem[Huyen(2022)]{huyen} C.~Huyen. \emph{Designing Machine Learning Systems}. O'Reilly, 2022.
+\bibitem[Oquab et~al.(2023)]{dinov2} M.~Oquab, T.~Darcet, T.~Moutakanni, et~al. DINOv2: Learning robust visual features without supervision. arXiv:2304.07193, 2023.
+\bibitem[ParsaVictor(2026)]{tomatoyolo} ParsaVictor. Tomato ripeness YOLO26. Hugging Face, revision c9e792b, 2026.
+\bibitem[Rabanser et~al.(2019)]{rabanser} S.~Rabanser, S.~G\"unnemann, Z.~C. Lipton. Failing loudly: An empirical study of methods for detecting dataset shift. \emph{NeurIPS}, 2019.
+\bibitem[Saha et~al.(2026)]{ecoirrigate} S.~Saha, S.~Kar, A.~Ghosh, S.~Bhattacharjee, S.~Sanyal, A.~K. Das. EcoIrrigate: Multi-sensor soil moisture monitoring dataset from Kolkata, India. Mendeley Data, V1, 2026.
+\bibitem[Sculley et~al.(2015)]{sculley} D.~Sculley, G.~Holt, D.~Golovin, et~al. Hidden technical debt in machine learning systems. \emph{NeurIPS}, 2015.
+\end{thebibliography}
+\endgroup
+\end{document}

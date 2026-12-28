@@ -88,7 +88,7 @@ hourly table and model v1 are in git, so a clone works without a DVC remote; no 
 
 ## Results
 
-**Moisture forecast after deployment** (1 March - 25 April, never used for any choice; 220 forecast times,
+**Moisture forecast after deployment** (1 March - 25 April, after the model was chosen; 220 forecast times,
 3,521 forecasts without watering or rain; mean absolute error in points of soil moisture):
 
 | Method | 1-48 h | 24 h | 48 h |
@@ -97,7 +97,10 @@ hourly table and model v1 are in git, so a clone works without a DVC remote; no 
 | Yesterday's drying rate continues | 0.463 | 0.473 | 0.866 |
 | Chronos-2, zero-shot (478 MB) | 0.398 | 0.431 | 0.780 |
 | **Our model, never retrained** (55 KB) | 0.322 | 0.363 | 0.544 |
-| **Our model, retrained when a trigger fires** | 0.320 | 0.352 | 0.544 |
+| **Our model, retrained when a trigger fires** | 0.319 | 0.352 | 0.544 |
+
+The gain over "stays the same" is 25 % (95 % interval 5 to 46 %). Over Chronos-2 it is 19 % (-1 to 40 %), so eight weeks do not
+prove that ours is better, only that a far smaller model is enough.
 
 **Fruit photos** (16 labelled photos, 165 tomatoes): precision 0.97, recall 0.96, count error 0.19 per photo, p95 220 ms
 on a laptop CPU. The photos come from the detector's own collection, so this checks integration, not field accuracy.

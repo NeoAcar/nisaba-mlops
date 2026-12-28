@@ -1,0 +1,76 @@
+{
+  "all days": {
+    "forecasts": 3521,
+    "mae": {
+      "no change": 0.429,
+      "Chronos-2": 0.398,
+      "never retrained": 0.322,
+      "weekly": 0.318,
+      "triggered": 0.319,
+      "weekly, no shadow test": 0.318
+    },
+    "never retrained vs no change": {
+      "reduction": 0.25,
+      "low": 0.054,
+      "high": 0.457
+    },
+    "never retrained vs Chronos-2": {
+      "reduction": 0.191,
+      "low": -0.007,
+      "high": 0.403
+    },
+    "triggered vs never retrained": {
+      "reduction": 0.008,
+      "low": -0.011,
+      "high": 0.021
+    },
+    "weekly vs never retrained": {
+      "reduction": 0.011,
+      "low": 0.0,
+      "high": 0.03
+    },
+    "weekly vs weekly without shadow test": {
+      "reduction": -0.003,
+      "low": -0.014,
+      "high": 0.013
+    }
+  },
+  "without 21-23 April": {
+    "forecasts": 3307,
+    "mae": {
+      "no change": 0.345,
+      "Chronos-2": 0.308,
+      "never retrained": 0.231,
+      "weekly": 0.227,
+      "triggered": 0.23,
+      "weekly, no shadow test": 0.227
+    },
+    "never retrained vs no change": {
+      "reduction": 0.331,
+      "low": 0.088,
+      "high": 0.496
+    },
+    "never retrained vs Chronos-2": {
+      "reduction": 0.251,
+      "low": -0.031,
+      "high": 0.446
+    },
+    "triggered vs never retrained": {
+      "reduction": 0.002,
+      "low": -0.011,
+      "high": 0.022
+    },
+    "weekly vs never retrained": {
+      "reduction": 0.017,
+      "low": 0.0,
+      "high": 0.041
+    },
+    "weekly vs weekly without shadow test": {
+      "reduction": 0.001,
+      "low": -0.015,
+      "high": 0.015
+    }
+  },
+  "share of April error on 21-23 April": 0.577,
+  "April without 21-23": 0.215
+}

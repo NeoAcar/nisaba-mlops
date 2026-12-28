@@ -240,6 +240,11 @@ def decide(conn, at: pd.Timestamp, cfg: dict) -> str | None:
     c, challenger, current = cfg["continual"], deployments.shadow(conn), deployments.champion(conn, at)
     if challenger is None or current is None:
         return None
+    if not c["shadow_test"]:
+        deployments.promote(conn, challenger["version"], at, "no shadow test")
+        deployments.event(conn, at, "promoted", f"v{challenger['version']} replaced v{current['version']} untested",
+                          version=challenger["version"])
+        return "promoted"
     start = pd.Timestamp(challenger["shadow_from"])
     waited = (at - start).days
     if waited < c["shadow_days"]:

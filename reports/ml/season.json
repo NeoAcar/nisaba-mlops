@@ -49,13 +49,20 @@
       "mae_6h": 0.1484,
       "mae_24h": 0.3517,
       "mae_48h": 0.5439
+    },
+    "trained, weekly, no shadow test": {
+      "mae": 0.3175,
+      "mae_6h": 0.1473,
+      "mae_24h": 0.3551,
+      "mae_48h": 0.5417
     }
   },
   "coverage_10_90": {
     "Chronos-2 zero-shot": 0.725,
     "trained, frozen": 0.736,
     "trained, weekly retraining": 0.717,
-    "trained, triggered retraining": 0.677
+    "trained, triggered retraining": 0.677,
+    "trained, weekly, no shadow test": 0.655
   },
   "slices": {
     "March": {
@@ -66,7 +73,8 @@
       "Chronos-2 zero-shot": 0.3584,
       "trained, frozen": 0.2406,
       "trained, weekly retraining": 0.2406,
-      "trained, triggered retraining": 0.2421
+      "trained, triggered retraining": 0.2421,
+      "trained, weekly, no shadow test": 0.2421
     },
     "April": {
       "n": 1480,
@@ -76,7 +84,8 @@
       "Chronos-2 zero-shot": 0.4529,
       "trained, frozen": 0.4341,
       "trained, weekly retraining": 0.4259,
-      "trained, triggered retraining": 0.4261
+      "trained, triggered retraining": 0.4261,
+      "trained, weekly, no shadow test": 0.4215
     },
     "within 3 days of watering": {
       "n": 1090,
@@ -86,7 +95,8 @@
       "Chronos-2 zero-shot": 0.7399,
       "trained, frozen": 0.5631,
       "trained, weekly retraining": 0.5549,
-      "trained, triggered retraining": 0.5495
+      "trained, triggered retraining": 0.5495,
+      "trained, weekly, no shadow test": 0.5466
     },
     "dry spell": {
       "n": 2431,
@@ -96,7 +106,8 @@
       "Chronos-2 zero-shot": 0.2449,
       "trained, frozen": 0.2138,
       "trained, weekly retraining": 0.2124,
-      "trained, triggered retraining": 0.2163
+      "trained, triggered retraining": 0.2163,
+      "trained, weekly, no shadow test": 0.2148
     },
     "horizon 1-12 h": {
       "n": 1293,
@@ -106,7 +117,8 @@
       "Chronos-2 zero-shot": 0.1405,
       "trained, frozen": 0.1332,
       "trained, weekly retraining": 0.1311,
-      "trained, triggered retraining": 0.1311
+      "trained, triggered retraining": 0.1311,
+      "trained, weekly, no shadow test": 0.1296
     },
     "horizon 13-48 h": {
       "n": 2228,
@@ -116,7 +128,8 @@
       "Chronos-2 zero-shot": 0.5477,
       "trained, frozen": 0.4314,
       "trained, weekly retraining": 0.4272,
-      "trained, triggered retraining": 0.4288
+      "trained, triggered retraining": 0.4288,
+      "trained, weekly, no shadow test": 0.4266
     }
   },
   "dry_warning_24h": {
@@ -176,6 +189,14 @@
       "recall": null,
       "precision": 0.0
     },
+    "trained, weekly, no shadow test (median)": {
+      "origins": 220,
+      "dry_events": 0,
+      "warnings": 5,
+      "caught": 0,
+      "recall": null,
+      "precision": 0.0
+    },
     "Chronos-2 zero-shot (cautious, 10 %)": {
       "origins": 220,
       "dry_events": 0,
@@ -207,13 +228,21 @@
       "caught": 0,
       "recall": null,
       "precision": 0.0
+    },
+    "trained, weekly, no shadow test (cautious, 10 %)": {
+      "origins": 220,
+      "dry_events": 0,
+      "warnings": 15,
+      "caught": 0,
+      "recall": null,
+      "precision": 0.0
     }
   },
   "policies": {
     "frozen": {
       "policy": "frozen",
       "ticks": 224,
-      "seconds": 9.6,
+      "seconds": 9.0,
       "versions": [
         {
           "version": 1,
@@ -237,7 +266,7 @@
     "scheduled": {
       "policy": "scheduled",
       "ticks": 224,
-      "seconds": 17.7,
+      "seconds": 16.8,
       "versions": [
         {
           "version": 1,
@@ -401,7 +430,7 @@
     "triggered": {
       "policy": "triggered",
       "ticks": 224,
-      "seconds": 19.8,
+      "seconds": 18.8,
       "versions": [
         {
           "version": 1,
@@ -601,12 +630,176 @@
           "message": "v10 stays out, v9 keeps serving: not clearly better: 1.560 against 1.550 (probability better 14%)"
         }
       ]
+    },
+    "scheduled_no_gate": {
+      "policy": "scheduled_no_gate",
+      "ticks": 224,
+      "seconds": 16.2,
+      "versions": [
+        {
+          "version": 1,
+          "stage": "retired",
+          "trained_through": "2025-03-01 00:00:00",
+          "reason": "first model, trained offline (dvc repro)",
+          "expected_mae": 0.2635,
+          "serving_from": "2025-03-01 00:00:00",
+          "serving_until": "2025-03-09 00:00:00",
+          "decision": null
+        },
+        {
+          "version": 2,
+          "stage": "retired",
+          "trained_through": "2025-03-08 00:00:00",
+          "reason": "schedule: 7 days since the last training",
+          "expected_mae": 0.1961,
+          "serving_from": "2025-03-09 00:00:00",
+          "serving_until": "2025-03-16 00:00:00",
+          "decision": "no shadow test"
+        },
+        {
+          "version": 3,
+          "stage": "retired",
+          "trained_through": "2025-03-15 00:00:00",
+          "reason": "schedule: 7 days since the last training",
+          "expected_mae": 0.166,
+          "serving_from": "2025-03-16 00:00:00",
+          "serving_until": "2025-03-23 00:00:00",
+          "decision": "no shadow test"
+        },
+        {
+          "version": 4,
+          "stage": "retired",
+          "trained_through": "2025-03-22 00:00:00",
+          "reason": "schedule: 7 days since the last training",
+          "expected_mae": 0.1767,
+          "serving_from": "2025-03-23 00:00:00",
+          "serving_until": "2025-03-30 00:00:00",
+          "decision": "no shadow test"
+        },
+        {
+          "version": 5,
+          "stage": "retired",
+          "trained_through": "2025-03-29 00:00:00",
+          "reason": "schedule: 7 days since the last training",
+          "expected_mae": 0.3244,
+          "serving_from": "2025-03-30 00:00:00",
+          "serving_until": "2025-04-06 00:00:00",
+          "decision": "no shadow test"
+        },
+        {
+          "version": 6,
+          "stage": "retired",
+          "trained_through": "2025-04-05 00:00:00",
+          "reason": "schedule: 7 days since the last training",
+          "expected_mae": 0.2433,
+          "serving_from": "2025-04-06 00:00:00",
+          "serving_until": "2025-04-13 00:00:00",
+          "decision": "no shadow test"
+        },
+        {
+          "version": 7,
+          "stage": "retired",
+          "trained_through": "2025-04-12 00:00:00",
+          "reason": "schedule: 7 days since the last training",
+          "expected_mae": 0.1353,
+          "serving_from": "2025-04-13 00:00:00",
+          "serving_until": "2025-04-20 00:00:00",
+          "decision": "no shadow test"
+        },
+        {
+          "version": 8,
+          "stage": "champion",
+          "trained_through": "2025-04-19 00:00:00",
+          "reason": "schedule: 7 days since the last training",
+          "expected_mae": 0.2186,
+          "serving_from": "2025-04-20 00:00:00",
+          "serving_until": null,
+          "decision": "no shadow test"
+        }
+      ],
+      "events": [
+        {
+          "field_time": "2025-03-01 00:00:00",
+          "kind": "deployed",
+          "message": "v1 deployed as champion"
+        },
+        {
+          "field_time": "2025-03-08 00:00:00",
+          "kind": "retrained",
+          "message": "v2 trained and started in shadow (schedule: 7 days since the last training)"
+        },
+        {
+          "field_time": "2025-03-09 00:00:00",
+          "kind": "promoted",
+          "message": "v2 replaced v1 untested"
+        },
+        {
+          "field_time": "2025-03-15 00:00:00",
+          "kind": "retrained",
+          "message": "v3 trained and started in shadow (schedule: 7 days since the last training)"
+        },
+        {
+          "field_time": "2025-03-16 00:00:00",
+          "kind": "promoted",
+          "message": "v3 replaced v2 untested"
+        },
+        {
+          "field_time": "2025-03-22 00:00:00",
+          "kind": "retrained",
+          "message": "v4 trained and started in shadow (schedule: 7 days since the last training)"
+        },
+        {
+          "field_time": "2025-03-23 00:00:00",
+          "kind": "promoted",
+          "message": "v4 replaced v3 untested"
+        },
+        {
+          "field_time": "2025-03-29 00:00:00",
+          "kind": "retrained",
+          "message": "v5 trained and started in shadow (schedule: 7 days since the last training)"
+        },
+        {
+          "field_time": "2025-03-30 00:00:00",
+          "kind": "promoted",
+          "message": "v5 replaced v4 untested"
+        },
+        {
+          "field_time": "2025-04-05 00:00:00",
+          "kind": "retrained",
+          "message": "v6 trained and started in shadow (schedule: 7 days since the last training)"
+        },
+        {
+          "field_time": "2025-04-06 00:00:00",
+          "kind": "promoted",
+          "message": "v6 replaced v5 untested"
+        },
+        {
+          "field_time": "2025-04-12 00:00:00",
+          "kind": "retrained",
+          "message": "v7 trained and started in shadow (schedule: 7 days since the last training)"
+        },
+        {
+          "field_time": "2025-04-13 00:00:00",
+          "kind": "promoted",
+          "message": "v7 replaced v6 untested"
+        },
+        {
+          "field_time": "2025-04-19 00:00:00",
+          "kind": "retrained",
+          "message": "v8 trained and started in shadow (schedule: 7 days since the last training)"
+        },
+        {
+          "field_time": "2025-04-20 00:00:00",
+          "kind": "promoted",
+          "message": "v8 replaced v7 untested"
+        }
+      ]
     }
   },
   "unit_error_drill": {
     "policy": "triggered",
     "ticks": 61,
-    "seconds": 5.1,
+    "seconds": 4.2,
     "versions": [
       {
         "version": 1,
@@ -691,5 +884,5 @@
       "persistence": 0.4622
     }
   },
-  "seconds": 45.5
+  "seconds": 44.2
 }
