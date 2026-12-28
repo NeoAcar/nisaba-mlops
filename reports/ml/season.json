@@ -1,0 +1,695 @@
+{
+  "period": [
+    "2025-03-01",
+    "2025-04-25 23:00"
+  ],
+  "origins": 220,
+  "forecasts": 3521,
+  "watered_windows_left_out": 437,
+  "review_threshold_pct": 9.57,
+  "methods": {
+    "persistence": {
+      "mae": 0.4292,
+      "mae_6h": 0.248,
+      "mae_24h": 0.4546,
+      "mae_48h": 0.7215
+    },
+    "linear drying": {
+      "mae": 0.4634,
+      "mae_6h": 0.2432,
+      "mae_24h": 0.4732,
+      "mae_48h": 0.866
+    },
+    "repeat yesterday": {
+      "mae": 0.5549,
+      "mae_6h": 0.1902,
+      "mae_24h": 0.4732,
+      "mae_48h": 1.119
+    },
+    "Chronos-2 zero-shot": {
+      "mae": 0.3981,
+      "mae_6h": 0.1573,
+      "mae_24h": 0.4309,
+      "mae_48h": 0.7798
+    },
+    "trained, frozen": {
+      "mae": 0.3219,
+      "mae_6h": 0.1501,
+      "mae_24h": 0.3628,
+      "mae_48h": 0.5439
+    },
+    "trained, weekly retraining": {
+      "mae": 0.3185,
+      "mae_6h": 0.148,
+      "mae_24h": 0.3539,
+      "mae_48h": 0.5394
+    },
+    "trained, triggered retraining": {
+      "mae": 0.3195,
+      "mae_6h": 0.1484,
+      "mae_24h": 0.3517,
+      "mae_48h": 0.5439
+    }
+  },
+  "coverage_10_90": {
+    "Chronos-2 zero-shot": 0.725,
+    "trained, frozen": 0.736,
+    "trained, weekly retraining": 0.717,
+    "trained, triggered retraining": 0.677
+  },
+  "slices": {
+    "March": {
+      "n": 2041,
+      "persistence": 0.3955,
+      "linear drying": 0.3292,
+      "repeat yesterday": 0.4109,
+      "Chronos-2 zero-shot": 0.3584,
+      "trained, frozen": 0.2406,
+      "trained, weekly retraining": 0.2406,
+      "trained, triggered retraining": 0.2421
+    },
+    "April": {
+      "n": 1480,
+      "persistence": 0.4757,
+      "linear drying": 0.6484,
+      "repeat yesterday": 0.7534,
+      "Chronos-2 zero-shot": 0.4529,
+      "trained, frozen": 0.4341,
+      "trained, weekly retraining": 0.4259,
+      "trained, triggered retraining": 0.4261
+    },
+    "within 3 days of watering": {
+      "n": 1090,
+      "persistence": 0.7469,
+      "linear drying": 0.8256,
+      "repeat yesterday": 1.0634,
+      "Chronos-2 zero-shot": 0.7399,
+      "trained, frozen": 0.5631,
+      "trained, weekly retraining": 0.5549,
+      "trained, triggered retraining": 0.5495
+    },
+    "dry spell": {
+      "n": 2431,
+      "persistence": 0.2868,
+      "linear drying": 0.3009,
+      "repeat yesterday": 0.3268,
+      "Chronos-2 zero-shot": 0.2449,
+      "trained, frozen": 0.2138,
+      "trained, weekly retraining": 0.2124,
+      "trained, triggered retraining": 0.2163
+    },
+    "horizon 1-12 h": {
+      "n": 1293,
+      "persistence": 0.1989,
+      "linear drying": 0.1955,
+      "repeat yesterday": 0.1643,
+      "Chronos-2 zero-shot": 0.1405,
+      "trained, frozen": 0.1332,
+      "trained, weekly retraining": 0.1311,
+      "trained, triggered retraining": 0.1311
+    },
+    "horizon 13-48 h": {
+      "n": 2228,
+      "persistence": 0.5629,
+      "linear drying": 0.6188,
+      "repeat yesterday": 0.7815,
+      "Chronos-2 zero-shot": 0.5477,
+      "trained, frozen": 0.4314,
+      "trained, weekly retraining": 0.4272,
+      "trained, triggered retraining": 0.4288
+    }
+  },
+  "dry_warning_24h": {
+    "persistence (median)": {
+      "origins": 220,
+      "dry_events": 0,
+      "warnings": 0,
+      "caught": 0,
+      "recall": null,
+      "precision": null
+    },
+    "linear drying (median)": {
+      "origins": 220,
+      "dry_events": 0,
+      "warnings": 7,
+      "caught": 0,
+      "recall": null,
+      "precision": 0.0
+    },
+    "repeat yesterday (median)": {
+      "origins": 220,
+      "dry_events": 0,
+      "warnings": 11,
+      "caught": 0,
+      "recall": null,
+      "precision": 0.0
+    },
+    "Chronos-2 zero-shot (median)": {
+      "origins": 220,
+      "dry_events": 0,
+      "warnings": 4,
+      "caught": 0,
+      "recall": null,
+      "precision": 0.0
+    },
+    "trained, frozen (median)": {
+      "origins": 220,
+      "dry_events": 0,
+      "warnings": 5,
+      "caught": 0,
+      "recall": null,
+      "precision": 0.0
+    },
+    "trained, weekly retraining (median)": {
+      "origins": 220,
+      "dry_events": 0,
+      "warnings": 5,
+      "caught": 0,
+      "recall": null,
+      "precision": 0.0
+    },
+    "trained, triggered retraining (median)": {
+      "origins": 220,
+      "dry_events": 0,
+      "warnings": 5,
+      "caught": 0,
+      "recall": null,
+      "precision": 0.0
+    },
+    "Chronos-2 zero-shot (cautious, 10 %)": {
+      "origins": 220,
+      "dry_events": 0,
+      "warnings": 21,
+      "caught": 0,
+      "recall": null,
+      "precision": 0.0
+    },
+    "trained, frozen (cautious, 10 %)": {
+      "origins": 220,
+      "dry_events": 0,
+      "warnings": 10,
+      "caught": 0,
+      "recall": null,
+      "precision": 0.0
+    },
+    "trained, weekly retraining (cautious, 10 %)": {
+      "origins": 220,
+      "dry_events": 0,
+      "warnings": 10,
+      "caught": 0,
+      "recall": null,
+      "precision": 0.0
+    },
+    "trained, triggered retraining (cautious, 10 %)": {
+      "origins": 220,
+      "dry_events": 0,
+      "warnings": 11,
+      "caught": 0,
+      "recall": null,
+      "precision": 0.0
+    }
+  },
+  "policies": {
+    "frozen": {
+      "policy": "frozen",
+      "ticks": 224,
+      "seconds": 9.6,
+      "versions": [
+        {
+          "version": 1,
+          "stage": "champion",
+          "trained_through": "2025-03-01 00:00:00",
+          "reason": "first model, trained offline (dvc repro)",
+          "expected_mae": 0.2635,
+          "serving_from": "2025-03-01 00:00:00",
+          "serving_until": null,
+          "decision": null
+        }
+      ],
+      "events": [
+        {
+          "field_time": "2025-03-01 00:00:00",
+          "kind": "deployed",
+          "message": "v1 deployed as champion"
+        }
+      ]
+    },
+    "scheduled": {
+      "policy": "scheduled",
+      "ticks": 224,
+      "seconds": 17.7,
+      "versions": [
+        {
+          "version": 1,
+          "stage": "retired",
+          "trained_through": "2025-03-01 00:00:00",
+          "reason": "first model, trained offline (dvc repro)",
+          "expected_mae": 0.2635,
+          "serving_from": "2025-03-01 00:00:00",
+          "serving_until": "2025-04-16 00:00:00",
+          "decision": null
+        },
+        {
+          "version": 2,
+          "stage": "rejected",
+          "trained_through": "2025-03-08 00:00:00",
+          "reason": "schedule: 7 days since the last training",
+          "expected_mae": 0.1961,
+          "serving_from": null,
+          "serving_until": null,
+          "decision": "not clearly better: 0.127 against 0.128 (probability better 59%)"
+        },
+        {
+          "version": 3,
+          "stage": "rejected",
+          "trained_through": "2025-03-15 00:00:00",
+          "reason": "schedule: 7 days since the last training",
+          "expected_mae": 0.166,
+          "serving_from": null,
+          "serving_until": null,
+          "decision": "not clearly better: 0.145 against 0.146 (probability better 65%)"
+        },
+        {
+          "version": 4,
+          "stage": "rejected",
+          "trained_through": "2025-03-22 00:00:00",
+          "reason": "schedule: 7 days since the last training",
+          "expected_mae": 0.1767,
+          "serving_from": null,
+          "serving_until": null,
+          "decision": "not clearly better: 0.315 against 0.299 (probability better 24%)"
+        },
+        {
+          "version": 5,
+          "stage": "rejected",
+          "trained_through": "2025-03-29 00:00:00",
+          "reason": "schedule: 7 days since the last training",
+          "expected_mae": 0.3244,
+          "serving_from": null,
+          "serving_until": null,
+          "decision": "not clearly better: 0.145 against 0.140 (probability better 36%)"
+        },
+        {
+          "version": 6,
+          "stage": "rejected",
+          "trained_through": "2025-04-05 00:00:00",
+          "reason": "schedule: 7 days since the last training",
+          "expected_mae": 0.2433,
+          "serving_from": null,
+          "serving_until": null,
+          "decision": "not clearly better: 0.123 against 0.115 (probability better 14%)"
+        },
+        {
+          "version": 7,
+          "stage": "champion",
+          "trained_through": "2025-04-12 00:00:00",
+          "reason": "schedule: 7 days since the last training",
+          "expected_mae": 0.1353,
+          "serving_from": "2025-04-16 00:00:00",
+          "serving_until": null,
+          "decision": "error 0.331 against 0.347 on 4 days (probability better 100%)"
+        },
+        {
+          "version": 8,
+          "stage": "rejected",
+          "trained_through": "2025-04-19 00:00:00",
+          "reason": "schedule: 7 days since the last training",
+          "expected_mae": 0.2186,
+          "serving_from": null,
+          "serving_until": null,
+          "decision": "not clearly better: 1.007 against 1.001 (probability better 20%)"
+        }
+      ],
+      "events": [
+        {
+          "field_time": "2025-03-01 00:00:00",
+          "kind": "deployed",
+          "message": "v1 deployed as champion"
+        },
+        {
+          "field_time": "2025-03-08 00:00:00",
+          "kind": "retrained",
+          "message": "v2 trained and started in shadow (schedule: 7 days since the last training)"
+        },
+        {
+          "field_time": "2025-03-12 00:00:00",
+          "kind": "rejected",
+          "message": "v2 stays out, v1 keeps serving: not clearly better: 0.127 against 0.128 (probability better 59%)"
+        },
+        {
+          "field_time": "2025-03-15 00:00:00",
+          "kind": "retrained",
+          "message": "v3 trained and started in shadow (schedule: 7 days since the last training)"
+        },
+        {
+          "field_time": "2025-03-19 00:00:00",
+          "kind": "rejected",
+          "message": "v3 stays out, v1 keeps serving: not clearly better: 0.145 against 0.146 (probability better 65%)"
+        },
+        {
+          "field_time": "2025-03-22 00:00:00",
+          "kind": "retrained",
+          "message": "v4 trained and started in shadow (schedule: 7 days since the last training)"
+        },
+        {
+          "field_time": "2025-03-26 00:00:00",
+          "kind": "rejected",
+          "message": "v4 stays out, v1 keeps serving: not clearly better: 0.315 against 0.299 (probability better 24%)"
+        },
+        {
+          "field_time": "2025-03-29 00:00:00",
+          "kind": "retrained",
+          "message": "v5 trained and started in shadow (schedule: 7 days since the last training)"
+        },
+        {
+          "field_time": "2025-04-02 00:00:00",
+          "kind": "rejected",
+          "message": "v5 stays out, v1 keeps serving: not clearly better: 0.145 against 0.140 (probability better 36%)"
+        },
+        {
+          "field_time": "2025-04-05 00:00:00",
+          "kind": "retrained",
+          "message": "v6 trained and started in shadow (schedule: 7 days since the last training)"
+        },
+        {
+          "field_time": "2025-04-09 00:00:00",
+          "kind": "rejected",
+          "message": "v6 stays out, v1 keeps serving: not clearly better: 0.123 against 0.115 (probability better 14%)"
+        },
+        {
+          "field_time": "2025-04-12 00:00:00",
+          "kind": "retrained",
+          "message": "v7 trained and started in shadow (schedule: 7 days since the last training)"
+        },
+        {
+          "field_time": "2025-04-16 00:00:00",
+          "kind": "promoted",
+          "message": "v7 replaced v1: error 0.331 against 0.347 on 4 days (probability better 100%)"
+        },
+        {
+          "field_time": "2025-04-19 00:00:00",
+          "kind": "retrained",
+          "message": "v8 trained and started in shadow (schedule: 7 days since the last training)"
+        },
+        {
+          "field_time": "2025-04-23 00:00:00",
+          "kind": "rejected",
+          "message": "v8 stays out, v7 keeps serving: not clearly better: 1.007 against 1.001 (probability better 20%)"
+        }
+      ]
+    },
+    "triggered": {
+      "policy": "triggered",
+      "ticks": 224,
+      "seconds": 19.8,
+      "versions": [
+        {
+          "version": 1,
+          "stage": "retired",
+          "trained_through": "2025-03-01 00:00:00",
+          "reason": "first model, trained offline (dvc repro)",
+          "expected_mae": 0.2635,
+          "serving_from": "2025-03-01 00:00:00",
+          "serving_until": "2025-03-10 00:00:00",
+          "decision": null
+        },
+        {
+          "version": 2,
+          "stage": "retired",
+          "trained_through": "2025-03-06 00:00:00",
+          "reason": "drift: dried_48h, wet_72h",
+          "expected_mae": 0.2391,
+          "serving_from": "2025-03-10 00:00:00",
+          "serving_until": "2025-03-24 00:00:00",
+          "decision": "error 0.136 against 0.140 on 4 days (probability better 100%)"
+        },
+        {
+          "version": 3,
+          "stage": "rejected",
+          "trained_through": "2025-03-15 00:00:00",
+          "reason": "drift: dried_48h, hours_since_wet, wet_72h",
+          "expected_mae": 0.166,
+          "serving_from": null,
+          "serving_until": null,
+          "decision": "not clearly better: 0.145 against 0.145 (probability better 63%)"
+        },
+        {
+          "version": 4,
+          "stage": "retired",
+          "trained_through": "2025-03-20 00:00:00",
+          "reason": "drift: dried_24h, dried_48h, hours_since_wet, wet_72h",
+          "expected_mae": 0.1698,
+          "serving_from": "2025-03-24 00:00:00",
+          "serving_until": "2025-04-20 00:00:00",
+          "decision": "error 0.589 against 0.595 on 4 days (probability better 92%)"
+        },
+        {
+          "version": 5,
+          "stage": "rejected",
+          "trained_through": "2025-03-25 00:00:00",
+          "reason": "performance: live error 0.550 is 3.2x the expected 0.170",
+          "expected_mae": 0.2807,
+          "serving_from": null,
+          "serving_until": null,
+          "decision": "not clearly better: 0.352 against 0.338 (probability better 0%)"
+        },
+        {
+          "version": 6,
+          "stage": "rejected",
+          "trained_through": "2025-03-30 00:00:00",
+          "reason": "performance: live error 0.423 is 2.5x the expected 0.170",
+          "expected_mae": 0.3531,
+          "serving_from": null,
+          "serving_until": null,
+          "decision": "not clearly better: 0.147 against 0.146 (probability better 26%)"
+        },
+        {
+          "version": 7,
+          "stage": "rejected",
+          "trained_through": "2025-04-04 00:00:00",
+          "reason": "performance: live error 0.231 is 1.4x the expected 0.170",
+          "expected_mae": 0.3051,
+          "serving_from": null,
+          "serving_until": null,
+          "decision": "not clearly better: 0.131 against 0.127 (probability better 0%)"
+        },
+        {
+          "version": 8,
+          "stage": "rejected",
+          "trained_through": "2025-04-10 00:00:00",
+          "reason": "drift: dried_48h, hours_since_wet",
+          "expected_mae": 0.1691,
+          "serving_from": null,
+          "serving_until": null,
+          "decision": "not clearly better: 0.162 against 0.160 (probability better 42%)"
+        },
+        {
+          "version": 9,
+          "stage": "champion",
+          "trained_through": "2025-04-16 00:00:00",
+          "reason": "performance: live error 0.252 is 1.5x the expected 0.170",
+          "expected_mae": 0.178,
+          "serving_from": "2025-04-20 00:00:00",
+          "serving_until": null,
+          "decision": "error 0.269 against 0.317 on 4 days (probability better 100%)"
+        },
+        {
+          "version": 10,
+          "stage": "rejected",
+          "trained_through": "2025-04-21 00:00:00",
+          "reason": "drift: dried_24h, dried_48h",
+          "expected_mae": 0.2413,
+          "serving_from": null,
+          "serving_until": null,
+          "decision": "not clearly better: 1.560 against 1.550 (probability better 14%)"
+        }
+      ],
+      "events": [
+        {
+          "field_time": "2025-03-01 00:00:00",
+          "kind": "deployed",
+          "message": "v1 deployed as champion"
+        },
+        {
+          "field_time": "2025-03-06 00:00:00",
+          "kind": "retrained",
+          "message": "v2 trained and started in shadow (drift: dried_48h, wet_72h)"
+        },
+        {
+          "field_time": "2025-03-10 00:00:00",
+          "kind": "promoted",
+          "message": "v2 replaced v1: error 0.136 against 0.140 on 4 days (probability better 100%)"
+        },
+        {
+          "field_time": "2025-03-15 00:00:00",
+          "kind": "retrained",
+          "message": "v3 trained and started in shadow (drift: dried_48h, hours_since_wet, wet_72h)"
+        },
+        {
+          "field_time": "2025-03-19 00:00:00",
+          "kind": "rejected",
+          "message": "v3 stays out, v2 keeps serving: not clearly better: 0.145 against 0.145 (probability better 63%)"
+        },
+        {
+          "field_time": "2025-03-20 00:00:00",
+          "kind": "retrained",
+          "message": "v4 trained and started in shadow (drift: dried_24h, dried_48h, hours_since_wet, wet_72h)"
+        },
+        {
+          "field_time": "2025-03-24 00:00:00",
+          "kind": "promoted",
+          "message": "v4 replaced v2: error 0.589 against 0.595 on 4 days (probability better 92%)"
+        },
+        {
+          "field_time": "2025-03-25 00:00:00",
+          "kind": "retrained",
+          "message": "v5 trained and started in shadow (performance: live error 0.550 is 3.2x the expected 0.170)"
+        },
+        {
+          "field_time": "2025-03-29 00:00:00",
+          "kind": "rejected",
+          "message": "v5 stays out, v4 keeps serving: not clearly better: 0.352 against 0.338 (probability better 0%)"
+        },
+        {
+          "field_time": "2025-03-30 00:00:00",
+          "kind": "retrained",
+          "message": "v6 trained and started in shadow (performance: live error 0.423 is 2.5x the expected 0.170)"
+        },
+        {
+          "field_time": "2025-04-03 00:00:00",
+          "kind": "rejected",
+          "message": "v6 stays out, v4 keeps serving: not clearly better: 0.147 against 0.146 (probability better 26%)"
+        },
+        {
+          "field_time": "2025-04-04 00:00:00",
+          "kind": "retrained",
+          "message": "v7 trained and started in shadow (performance: live error 0.231 is 1.4x the expected 0.170)"
+        },
+        {
+          "field_time": "2025-04-08 00:00:00",
+          "kind": "rejected",
+          "message": "v7 stays out, v4 keeps serving: not clearly better: 0.131 against 0.127 (probability better 0%)"
+        },
+        {
+          "field_time": "2025-04-10 00:00:00",
+          "kind": "retrained",
+          "message": "v8 trained and started in shadow (drift: dried_48h, hours_since_wet)"
+        },
+        {
+          "field_time": "2025-04-14 00:00:00",
+          "kind": "rejected",
+          "message": "v8 stays out, v4 keeps serving: not clearly better: 0.162 against 0.160 (probability better 42%)"
+        },
+        {
+          "field_time": "2025-04-16 00:00:00",
+          "kind": "retrained",
+          "message": "v9 trained and started in shadow (performance: live error 0.252 is 1.5x the expected 0.170)"
+        },
+        {
+          "field_time": "2025-04-20 00:00:00",
+          "kind": "promoted",
+          "message": "v9 replaced v4: error 0.269 against 0.317 on 4 days (probability better 100%)"
+        },
+        {
+          "field_time": "2025-04-21 00:00:00",
+          "kind": "retrained",
+          "message": "v10 trained and started in shadow (drift: dried_24h, dried_48h)"
+        },
+        {
+          "field_time": "2025-04-25 00:00:00",
+          "kind": "rejected",
+          "message": "v10 stays out, v9 keeps serving: not clearly better: 1.560 against 1.550 (probability better 14%)"
+        }
+      ]
+    }
+  },
+  "unit_error_drill": {
+    "policy": "triggered",
+    "ticks": 61,
+    "seconds": 5.1,
+    "versions": [
+      {
+        "version": 1,
+        "stage": "retired",
+        "trained_through": "2025-03-01 00:00:00",
+        "reason": "first model, trained offline (dvc repro)",
+        "expected_mae": 0.2635,
+        "serving_from": "2025-03-01 00:00:00",
+        "serving_until": "2025-03-10 00:00:00",
+        "decision": null
+      },
+      {
+        "version": 2,
+        "stage": "champion",
+        "trained_through": "2025-03-06 00:00:00",
+        "reason": "drift: dried_48h, wet_72h",
+        "expected_mae": 0.2391,
+        "serving_from": "2025-03-10 00:00:00",
+        "serving_until": null,
+        "decision": "error 0.136 against 0.140 on 4 days (probability better 100%)"
+      },
+      {
+        "version": 3,
+        "stage": "shadow",
+        "trained_through": "2025-03-15 00:00:00",
+        "reason": "drift: dried_48h, hours_since_wet, wet_72h",
+        "expected_mae": 0.166,
+        "serving_from": null,
+        "serving_until": null,
+        "decision": null
+      }
+    ],
+    "events": [
+      {
+        "field_time": "2025-03-01 00:00:00",
+        "kind": "deployed",
+        "message": "v1 deployed as champion"
+      },
+      {
+        "field_time": "2025-03-06 00:00:00",
+        "kind": "retrained",
+        "message": "v2 trained and started in shadow (drift: dried_48h, wet_72h)"
+      },
+      {
+        "field_time": "2025-03-10 00:00:00",
+        "kind": "promoted",
+        "message": "v2 replaced v1: error 0.136 against 0.140 on 4 days (probability better 100%)"
+      },
+      {
+        "field_time": "2025-03-10 12:00:00",
+        "kind": "data_rejected",
+        "message": "live sensor data failed its checks, forecasting and retraining are paused: soil_temp: 13% of the readings are missing, stuck or out of range; air_temp: 13% of the readings are missing, stuck or out of range"
+      },
+      {
+        "field_time": "2025-03-13 12:00:00",
+        "kind": "data_ok",
+        "message": "live sensor data passes its checks again"
+      },
+      {
+        "field_time": "2025-03-15 00:00:00",
+        "kind": "retrained",
+        "message": "v3 trained and started in shadow (drift: dried_48h, hours_since_wet, wet_72h)"
+      }
+    ]
+  },
+  "robustness_v1": {
+    "farm_1": {
+      "mae": 0.3173,
+      "persistence": 0.4228
+    },
+    "noise_0.02": {
+      "mae": 0.3167
+    },
+    "noise_0.05": {
+      "mae": 0.3246
+    },
+    "noise_0.1": {
+      "mae": 0.5216
+    },
+    "farm_2": {
+      "mae": 0.3051,
+      "persistence": 0.4622
+    }
+  },
+  "seconds": 45.5
+}

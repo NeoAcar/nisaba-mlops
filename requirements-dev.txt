@@ -1,0 +1,3 @@
+# Only for people who rebuild the data and model pipeline (dvc repro)
+-r requirements.txt
+dvc==3.68.0

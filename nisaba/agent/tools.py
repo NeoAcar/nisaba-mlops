@@ -291,7 +291,7 @@ TOOLS: list[Tool] = [
          "watering, estimated fruit by stage (green/half-ripe/ripe), kg, first ripe date, photos and notes; plus "
          "field totals, weather days and alerts. Pass row for one row's detail. Values are estimates with sources.",
          obj({"row": I}), _field_map),
-    Tool("forecast_soil_moisture", "Forecast soil moisture for the next hours (Chronos-2 time-series model) for "
+    Tool("forecast_soil_moisture", "Forecast soil moisture for the next hours (model trained on this field's sensor) for "
          "the field and every row, assuming nobody waters and no rain. Use for 'when will row N dry out', 'when "
          "should I water', 'will the field be dry tomorrow'. Gives per row when it is likely (median) and at the "
          "earliest (10 % quantile) to drop below the review threshold. Pass row for that row's hourly path.",

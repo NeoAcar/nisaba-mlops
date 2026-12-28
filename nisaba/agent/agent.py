@@ -155,7 +155,7 @@ def chat(conn: sqlite3.Connection, conversation_id: int, user_text: str, llm: LL
         try:
             result = llm.complete(_request_messages(conn, history, turn), tools)
         except Unavailable as exc:
-            _log_llm(conn, conversation_id, llm.model, error=str(exc),
+            _log_llm(conn, conversation_id, llm.model, error=getattr(exc, "detail", str(exc)),
                      latency_ms=round((time.perf_counter() - started) * 1000, 1))
             raise
         _log_llm(conn, conversation_id, llm.model, result)

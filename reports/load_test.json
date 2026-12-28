@@ -1,0 +1,180 @@
+{
+  "1 API process": {
+    "health": [
+      {
+        "clients": 1,
+        "requests": 2133,
+        "errors": 0,
+        "per_second": 698.6,
+        "p50_ms": 1.3,
+        "p95_ms": 1.9,
+        "p99_ms": 2.3
+      },
+      {
+        "clients": 8,
+        "requests": 2561,
+        "errors": 0,
+        "per_second": 851.7,
+        "p50_ms": 8.6,
+        "p95_ms": 13.3,
+        "p99_ms": 20.7
+      },
+      {
+        "clients": 32,
+        "requests": 2634,
+        "errors": 0,
+        "per_second": 872.1,
+        "p50_ms": 33.4,
+        "p95_ms": 42.8,
+        "p99_ms": 145.7
+      }
+    ],
+    "moisture forecast": [
+      {
+        "clients": 1,
+        "requests": 365,
+        "errors": 0,
+        "per_second": 121.3,
+        "p50_ms": 8.1,
+        "p95_ms": 9.5,
+        "p99_ms": 10.8
+      },
+      {
+        "clients": 8,
+        "requests": 317,
+        "errors": 0,
+        "per_second": 104.1,
+        "p50_ms": 76.6,
+        "p95_ms": 96.9,
+        "p99_ms": 160.3
+      },
+      {
+        "clients": 32,
+        "requests": 335,
+        "errors": 0,
+        "per_second": 102.3,
+        "p50_ms": 317.8,
+        "p95_ms": 391.4,
+        "p99_ms": 422.0
+      }
+    ],
+    "field map": [
+      {
+        "clients": 1,
+        "requests": 169,
+        "errors": 0,
+        "per_second": 56.2,
+        "p50_ms": 17.1,
+        "p95_ms": 19.9,
+        "p99_ms": 23.0
+      },
+      {
+        "clients": 8,
+        "requests": 107,
+        "errors": 0,
+        "per_second": 34.1,
+        "p50_ms": 232.9,
+        "p95_ms": 285.0,
+        "p99_ms": 296.2
+      },
+      {
+        "clients": 32,
+        "requests": 106,
+        "errors": 0,
+        "per_second": 30.9,
+        "p50_ms": 1052.5,
+        "p95_ms": 1235.5,
+        "p99_ms": 1365.6
+      }
+    ],
+    "diary": [
+      {
+        "clients": 1,
+        "requests": 559,
+        "errors": 0,
+        "per_second": 186.0,
+        "p50_ms": 5.2,
+        "p95_ms": 6.4,
+        "p99_ms": 7.5
+      },
+      {
+        "clients": 8,
+        "requests": 558,
+        "errors": 0,
+        "per_second": 183.9,
+        "p50_ms": 42.3,
+        "p95_ms": 59.3,
+        "p99_ms": 124.2
+      },
+      {
+        "clients": 32,
+        "requests": 571,
+        "errors": 0,
+        "per_second": 180.9,
+        "p50_ms": 172.4,
+        "p95_ms": 247.6,
+        "p99_ms": 359.0
+      }
+    ]
+  },
+  "4 API processes": {
+    "moisture forecast": [
+      {
+        "clients": 1,
+        "requests": 251,
+        "errors": 0,
+        "per_second": 82.2,
+        "p50_ms": 8.9,
+        "p95_ms": 17.9,
+        "p99_ms": 25.0
+      },
+      {
+        "clients": 8,
+        "requests": 410,
+        "errors": 0,
+        "per_second": 134.8,
+        "p50_ms": 28.1,
+        "p95_ms": 173.2,
+        "p99_ms": 407.0
+      },
+      {
+        "clients": 32,
+        "requests": 369,
+        "errors": 0,
+        "per_second": 111.6,
+        "p50_ms": 195.1,
+        "p95_ms": 592.0,
+        "p99_ms": 1954.0
+      }
+    ],
+    "field map": [
+      {
+        "clients": 1,
+        "requests": 140,
+        "errors": 0,
+        "per_second": 46.5,
+        "p50_ms": 18.7,
+        "p95_ms": 32.8,
+        "p99_ms": 51.8
+      },
+      {
+        "clients": 8,
+        "requests": 391,
+        "errors": 0,
+        "per_second": 128.0,
+        "p50_ms": 51.0,
+        "p95_ms": 135.8,
+        "p99_ms": 243.1
+      },
+      {
+        "clients": 32,
+        "requests": 352,
+        "errors": 0,
+        "per_second": 107.7,
+        "p50_ms": 291.9,
+        "p95_ms": 434.9,
+        "p99_ms": 572.8
+      }
+    ]
+  }
+}

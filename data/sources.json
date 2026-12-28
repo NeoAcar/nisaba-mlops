@@ -1,0 +1,11 @@
+{
+  "ecoirrigate_kolkata": {
+    "title": "EcoIrrigate: Multi-Sensor Soil Moisture Monitoring Dataset from Kolkata (Jan-Apr 2025)",
+    "file": "kolkata_unified_dataset.csv",
+    "file_id": "a19bf389-e6f4-4557-9981-b71f96565cf2",
+    "size": 4203544,
+    "sha256": "1f12bac2a35f78b8f2c6af0fe56142f2301471d9ef2203a3983a5a60444d6319",
+    "landing_page": "https://data.mendeley.com/datasets/8x4v7yy3ds/1",
+    "license": "CC BY 4.0"
+  }
+}

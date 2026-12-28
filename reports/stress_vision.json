@@ -1,0 +1,82 @@
+{
+  "photos": {
+    "original": {
+      "recall": 0.964,
+      "precision": 0.97,
+      "count_mae": 0.19,
+      "mean_confidence": 0.847,
+      "flagged_photos": "5/16",
+      "confidence_alarm": false,
+      "quality_alarm": false
+    },
+    "dark (35 % light)": {
+      "recall": 0.903,
+      "precision": 0.909,
+      "count_mae": 0.06,
+      "mean_confidence": 0.843,
+      "flagged_photos": "14/16",
+      "confidence_alarm": false,
+      "quality_alarm": true
+    },
+    "very dark (12 % light)": {
+      "recall": 0.891,
+      "precision": 0.925,
+      "count_mae": 0.38,
+      "mean_confidence": 0.761,
+      "flagged_photos": "16/16",
+      "confidence_alarm": false,
+      "quality_alarm": true
+    },
+    "blurred": {
+      "recall": 0.903,
+      "precision": 0.987,
+      "count_mae": 0.88,
+      "mean_confidence": 0.772,
+      "flagged_photos": "16/16",
+      "confidence_alarm": false,
+      "quality_alarm": true
+    },
+    "very blurred": {
+      "recall": 0.248,
+      "precision": 0.932,
+      "count_mae": 7.56,
+      "mean_confidence": 0.638,
+      "flagged_photos": "16/16",
+      "confidence_alarm": true,
+      "quality_alarm": true
+    },
+    "sensor noise": {
+      "recall": 0.945,
+      "precision": 0.975,
+      "count_mae": 0.31,
+      "mean_confidence": 0.83,
+      "flagged_photos": "0/16",
+      "confidence_alarm": false,
+      "quality_alarm": false
+    },
+    "low resolution": {
+      "recall": 0.945,
+      "precision": 0.987,
+      "count_mae": 0.44,
+      "mean_confidence": 0.838,
+      "flagged_photos": "10/16",
+      "confidence_alarm": false,
+      "quality_alarm": true
+    }
+  },
+  "leaf_compression": {
+    "original": {
+      "size_mb": 88.4,
+      "p50_ms": 83.6,
+      "p95_ms": 99.9
+    },
+    "8-bit": {
+      "size_mb": 24.7,
+      "p50_ms": 60.4,
+      "p95_ms": 63.2
+    },
+    "images": 15,
+    "same_top_class": 0.867,
+    "largest_top_score_change": 0.415
+  }
+}

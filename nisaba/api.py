@@ -5,6 +5,7 @@ network timeout) returns the original record instead of creating a duplicate.
 """
 from __future__ import annotations
 
+import hmac
 import logging
 import os
 import threading
@@ -12,6 +13,7 @@ import time
 from contextlib import asynccontextmanager
 from typing import Any, Literal
 
+import pandas as pd
 from fastapi import Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
@@ -19,7 +21,8 @@ from pydantic import BaseModel, Field
 from . import (analysis, clock, db, estimates, knowledge, media, moisture_forecast, monitoring, records, registry,
                sensors, twin, weather, worker)
 from .agent import agent
-from .errors import NisabaError, NotFound
+from .errors import InvalidInput, NisabaError, NotFound
+from .ml import continual, deployments
 from .settings import get_settings
 
 log = logging.getLogger("nisaba.api")
@@ -34,21 +37,13 @@ def get_conn():
     return conn
 
 
-def _warm_forecaster() -> None:
-    """Load the moisture model in the background so the first field page is not slow."""
-    try:
-        moisture_forecast.get_forecaster()
-    except Exception:  # missing model files: the field page simply shows no forecast
-        log.warning("moisture forecaster unavailable", exc_info=True)
-
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     conn = db.connect()
     db.init_db(conn)
     records.ensure_field(conn)
+    deployments.ensure_first(conn)
     conn.close()
-    threading.Thread(target=_warm_forecaster, daemon=True, name="warm-forecaster").start()
     stop = worker.start_background() if os.environ.get("NISABA_INLINE_WORKER") == "1" else None
     yield
     if stop is not None:
@@ -80,6 +75,19 @@ async def log_requests(request: Request, call_next):
                 log.warning("request log failed: %s", exc)
 
 
+OPEN_PATHS = {"/health", "/ready"}
+
+
+@app.middleware("http")
+async def require_key(request: Request, call_next):
+    """With NISABA_API_KEY set, every route except the health checks needs the X-API-Key header."""
+    key = get_settings().api_key
+    if key and request.url.path not in OPEN_PATHS:
+        if not hmac.compare_digest(request.headers.get("x-api-key", "").encode(), key.encode()):
+            return JSONResponse(status_code=401, content={"error": "Missing or wrong X-API-Key", "type": "Unauthorized"})
+    return await call_next(request)
+
+
 @app.exception_handler(NisabaError)
 async def nisaba_error(_: Request, exc: NisabaError):
     return JSONResponse(status_code=exc.status_code, content={"error": str(exc), "type": type(exc).__name__})
@@ -96,7 +104,7 @@ def health():
 def ready(conn=Depends(get_conn)):
     models = registry.status_all(verify_hash=False)
     w = monitoring.worker_summary(conn)
-    ok = all(m["ok"] for m in models)
+    ok = all(m["ok"] for m in models if not m["optional"])
     return JSONResponse(status_code=200 if ok else 503,
                         content={"ready": ok, "models_ok": ok, "worker_alive": w["alive"]})
 
@@ -154,9 +162,9 @@ def field_twin(conn=Depends(get_conn)):
 
 
 @app.get("/forecast/moisture")
-def forecast_moisture(row: int | None = Query(None, ge=1), horizon_hours: int = Query(48, ge=1, le=72),
+def forecast_moisture(row: int | None = Query(None, ge=1), horizon_hours: int = Query(48, ge=1, le=48),
                       conn=Depends(get_conn)):
-    """Chronos-2 soil-moisture forecast for the field and each row, assuming no watering."""
+    """Soil-moisture forecast for the field and each row, assuming no watering."""
     return moisture_forecast.forecast_rows(conn, clock.replay_now(conn), horizon_hours, row)
 
 
@@ -407,6 +415,22 @@ class FaultBody(BaseModel):
 @app.get("/models")
 def models(verify: bool = False):
     return registry.status_all(verify_hash=verify)
+
+
+@app.get("/ml/status")
+def ml_status(conn=Depends(get_conn)):
+    """The trained moisture model in production: health, versions, events and error per day."""
+    return monitoring.moisture_model(conn, detail=True)
+
+
+@app.post("/ml/rollback")
+def ml_rollback(conn=Depends(get_conn)):
+    """Manual override: put the previous version back into service."""
+    last = db.kv_get(conn, continual.LAST_TICK)
+    previous = deployments.rollback(conn, pd.Timestamp(last)) if last else None
+    if previous is None:
+        raise InvalidInput("There is no earlier version to return to")
+    return {"serving": previous["version"]}
 
 
 @app.get("/monitoring")

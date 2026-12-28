@@ -4,7 +4,7 @@ Models: copied from the local research folder when present, otherwise
 downloaded from Hugging Face at the pinned revision. Every file must match the
 SHA-256 in artifacts/models/manifest.json.
 
-    python scripts/bootstrap_assets.py [--research-dir agropilot-research] [--weather]
+    python scripts/bootstrap_assets.py [--optional] [--weather]
 """
 from __future__ import annotations
 
@@ -31,9 +31,12 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def fetch_models(research: Path) -> None:
+def fetch_models(research: Path, with_optional: bool = False) -> None:
     manifest = json.loads(MANIFEST.read_text())
     for name, entry in manifest.items():
+        if entry.get("optional") and not with_optional:
+            print(f"skipped {name} (optional, {sum(f['size'] for f in entry['files'].values()) / 1e6:.0f} MB; use --optional)")
+            continue
         folder = MANIFEST.parent / name
         folder.mkdir(parents=True, exist_ok=True)
         for filename, spec in entry["files"].items():
@@ -109,12 +112,13 @@ def prefetch_weather(start: str, end: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--research-dir", default=str(ROOT / "agropilot-research"))
+    parser.add_argument("--optional", action="store_true", help="also fetch Chronos-2 (fallback and benchmark)")
     parser.add_argument("--weather", action="store_true", help="prefetch forecast runs for the demo window")
     parser.add_argument("--weather-start", default="2025-02-20T00")
     parser.add_argument("--weather-end", default="2025-03-20T12")
     args = parser.parse_args()
     research = Path(args.research_dir)
-    fetch_models(research)
+    fetch_models(research, args.optional)
     copy_demo_data(research)
     if args.weather:
         prefetch_weather(args.weather_start, args.weather_end)

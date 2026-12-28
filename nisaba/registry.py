@@ -55,7 +55,7 @@ def check(name: str, verify_hash: bool = True) -> dict:
         ok = ok and status["present"] and status.get("size_ok", False) and status.get("sha256_ok", True)
         files.append(status)
     return {"name": name, "version": version_tag(name), "license": entry["license"],
-            "task": entry["task"], "ok": ok, "files": files}
+            "task": entry["task"], "optional": entry.get("optional", False), "ok": ok, "files": files}
 
 
 def require(name: str) -> Path:

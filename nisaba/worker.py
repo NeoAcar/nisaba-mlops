@@ -15,6 +15,7 @@ import time
 from typing import Callable
 
 from . import analysis, clock, db, media, vision
+from .ml import continual
 from .settings import get_settings
 
 log = logging.getLogger("nisaba.worker")
@@ -75,6 +76,18 @@ def drain(conn, analyzer_for: Callable[[str], object] = vision.get_analyzer, max
     return done
 
 
+ML_TICKS_PER_TURN = 4      # after a clock jump, catch up in small steps so photo jobs are not kept waiting
+ML_RETRY_SECONDS = 60
+
+
+def run_model_loop(conn) -> int:
+    """Log, label, monitor and, if needed, retrain the moisture model for the field time that has passed."""
+    ticks = continual.catch_up(conn, clock.replay_now(conn), max_ticks=ML_TICKS_PER_TURN)
+    if ticks:
+        log.info("model loop: %s tick(s), now at %s", ticks, db.kv_get(conn, continual.LAST_TICK))
+    return ticks
+
+
 def serve(stop: threading.Event, preload: bool = True) -> None:
     s = get_settings()
     conn = db.connect()
@@ -85,7 +98,7 @@ def serve(stop: threading.Event, preload: bool = True) -> None:
             vision.get_analyzer("leaf")  # loads the fruit models too
         except Exception as exc:  # noqa: BLE001 - jobs will fail and report it
             log.error("Model preload failed: %s", exc)
-    last_recovery = 0.0
+    last_recovery, ml_not_before = 0.0, 0.0
     while not stop.is_set():
         if time.monotonic() - last_recovery > 60:
             recovered = analysis.recover_stale(conn)
@@ -93,7 +106,14 @@ def serve(stop: threading.Event, preload: bool = True) -> None:
                 log.warning("Re-queued %s stale job(s)", recovered)
             last_recovery = time.monotonic()
         heartbeat(conn, "idle")
-        if not run_once(conn):
+        worked = run_once(conn)
+        if time.monotonic() >= ml_not_before:
+            try:
+                worked = bool(run_model_loop(conn)) or worked
+            except Exception:  # noqa: BLE001 - the photo queue must keep running if the model loop fails
+                log.exception("model loop failed, next try in %s s", ML_RETRY_SECONDS)
+                ml_not_before = time.monotonic() + ML_RETRY_SECONDS
+        if not worked:
             stop.wait(s.worker_poll_seconds)
     heartbeat(conn, "stopped")
     conn.close()

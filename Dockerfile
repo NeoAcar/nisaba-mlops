@@ -1,7 +1,7 @@
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
-    NISABA_HOME=/app NISABA_VAR_DIR=/data
+    NISABA_HOME=/app NISABA_VAR_DIR=/data YOLO_CONFIG_DIR=/tmp/ultralytics MPLCONFIGDIR=/tmp/matplotlib
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
@@ -9,17 +9,22 @@ RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
+COPY params.yaml ./
 COPY nisaba ./nisaba
 COPY ui ./ui
 COPY scripts ./scripts
-COPY data/demo ./data/demo
+COPY data ./data
+COPY models ./models
 COPY artifacts/models ./artifacts/models
 COPY reports ./reports
 
-# Fails the build if a pinned model file is missing or altered.
+# Fails the build if a required model file is missing or altered.
 RUN python -c "from nisaba import registry; import sys; s = registry.status_all(verify_hash=True); \
-print(s); sys.exit(0 if all(m['ok'] for m in s) else 1)"
+bad = [m['name'] for m in s if not m['ok'] and not m['optional']]; sys.exit(f'bad model files: {bad}' if bad else 0)" \
+ && python -c "from nisaba.ml import model, train; model.load(train.BUNDLE)"
 
+RUN useradd --uid 1000 --create-home nisaba && mkdir -p /data && chown nisaba /data
+USER nisaba
 VOLUME ["/data"]
 EXPOSE 8000 8501
-CMD ["uvicorn", "nisaba.api:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "nisaba.api:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]

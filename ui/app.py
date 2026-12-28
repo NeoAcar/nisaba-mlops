@@ -24,7 +24,8 @@ st.set_page_config(page_title="Nisaba", page_icon="🍅", layout="wide")
 
 @st.cache_resource
 def client() -> httpx.Client:
-    return httpx.Client(base_url=API, timeout=300)
+    key = os.environ.get("NISABA_API_KEY")
+    return httpx.Client(base_url=API, timeout=300, headers={"X-API-Key": key} if key else None)
 
 
 def call(method: str, path: str, **kwargs):
@@ -86,7 +87,7 @@ with st.sidebar:
     st.title("🍅 Nisaba")
     st.caption("Smart monitoring for one tomato field")
     page = st.radio("Page", ["Tarla", "Assistant", "Field diary", "Photos", "Estimates", "Field & weather",
-                             "Monitoring"],
+                             "Model", "Monitoring"],
                     label_visibility="collapsed")
     st.divider()
     st.markdown(f"**Field time (replay)**  \n`{clock.get('replay_now', '?')}`")
@@ -476,6 +477,79 @@ def page_field():
             st.rerun()
 
 
+def page_model():
+    st.header("Moisture model in production")
+    m = get("/ml/status")
+    if not m:
+        return
+    h = m["health"]
+    if not h:
+        st.info("The production loop has not run yet. Is the worker running?")
+        return
+    live, limits = h["live"], m["settings"]
+    if m["sensor_check"] != "ok":
+        st.error(f"Sensor data rejected, forecasts and retraining are paused: {m['sensor_check']}")
+    cols = st.columns(5)
+    cols[0].metric("In service", f"v{h['version']}", f"trained {h['age_days']} days ago", delta_color="off", delta_arrow="off")
+    if live.get("mae") is not None:
+        cols[1].metric("Live error (7 days)", f"{live['mae']:.2f} pts", f"expected {h['expected_mae']:.2f}",
+                       delta_color="off", delta_arrow="off")
+        cols[2].metric("If moisture never changed", f"{live['persistence_mae']:.2f} pts",
+                       f"model is {1 - live['mae'] / live['persistence_mae']:.0%} better"
+                       if live["mae"] < live["persistence_mae"] else "model is not better",
+                       delta_color="normal" if live["mae"] < live["persistence_mae"] else "inverse", delta_arrow="off")
+        cols[3].metric("Inside the 10-90 % band", f"{live['coverage']:.0%}", "ideal 80 %", delta_color="off", delta_arrow="off")
+    drifted = h["drift"]["drifted"]
+    cols[4].metric("Shifted inputs", f"{len(drifted)}", f"alarm at {limits['drift_features']}", delta_color="off", delta_arrow="off")
+    st.caption("Labels are free here: 1-48 h after each forecast the sensor shows what really happened. Windows with "
+               "watering or rain are left out, because the forecast answers 'if nobody waters'.")
+
+    if m["shadow"]:
+        s, r = m["shadow"], m["shadow"]["so_far"]
+        text = f"**v{s['version']} is running in shadow** since {s['since'][:10]} ({s['reason']}). "
+        text += (f"So far {r['challenger_mae']:.3f} against {r['champion_mae']:.3f} for v{h['version']}, "
+                 f"probability better {r['probability_better']:.0%}." if r.get("n") else "No outcomes to compare yet.")
+        st.info(text + " Growers only see the version in service.")
+
+    if len(m["daily"]) < 3:
+        st.info("The model has just gone live. Let a few days pass to see its error, input shifts and new versions.")
+    else:
+        st.subheader("Error per day")
+        df = pd.DataFrame(m["daily"])
+        df["day"] = pd.to_datetime(df["day"])
+        g = df.groupby("day").agg(model=("mae", "mean"), baseline=("persistence_mae", "mean"))
+        st.line_chart(g.rename(columns={"model": "model in service", "baseline": "moisture stays the same"}),
+                      height=260, color=["#2e7d32", "#b0a99a"], y_label="mean absolute error (points)")
+
+    left, right = st.columns(2)
+    with left:
+        st.subheader("Versions")
+        st.dataframe(pd.DataFrame([{"version": f"v{v['version']}", "stage": v["stage"],
+                                    "in service": f"{(v['serving_from'] or '–')[:10]} → {(v['serving_until'] or '')[:10]}"
+                                    if v["serving_from"] else "never", "why trained": v["reason"],
+                                    "decision": v["decision"] or ""} for v in reversed(m["versions"])]),
+                     hide_index=True, width="stretch")
+        if len([v for v in m["versions"] if v["serving_from"]]) > 1:
+            if st.button("Roll back to the previous version"):
+                data, err = call("POST", "/ml/rollback")
+                st.error(err) if err else st.rerun()
+    with right:
+        st.subheader("Events")
+        st.dataframe(pd.DataFrame([{"field time": e["field_time"][:16], "event": e["message"]} for e in m["events"]]),
+                     hide_index=True, width="stretch")
+    if h["drift"]["features"]:
+        st.subheader("Inputs now against training")
+        st.dataframe(pd.DataFrame([{"input": n, "KS distance": v["ks"], "training median": v["training_median"],
+                                    "live median": v["live_median"],
+                                    "read by the model": "yes" if v["used_by_model"] else "no, context only",
+                                    "shifted": "⚠️" if v["ks"] >= limits["drift_ks"] else ""}
+                                   for n, v in h["drift"]["features"].items()]), hide_index=True, width="stretch")
+    if st.button("Let 7 days pass"):
+        call("POST", "/clock", json={"advance_hours": 168})
+        st.rerun()
+    st.caption(f"Production loop last ran at {m['last_tick'][:16]} field time; the worker catches up in the background.")
+
+
 def page_monitoring():
     st.header("Monitoring")
     o = get("/monitoring")
@@ -508,7 +582,7 @@ def page_monitoring():
     st.subheader("Data freshness")
     st.json(o["data"], expanded=False)
     st.subheader("Pinned models")
-    st.dataframe(pd.DataFrame([{k: m[k] for k in ("name", "version", "license", "ok")} for m in o["models"]]),
+    st.dataframe(pd.DataFrame([{k: m[k] for k in ("name", "version", "license", "optional", "ok")} for m in o["models"]]),
                  hide_index=True)
     st.subheader("Failure drill")
     st.caption("Arm injected failures to show retry, backoff and the failed-job path during a demo.")
@@ -524,4 +598,4 @@ def page_monitoring():
 
 
 {"Tarla": page_twin, "Assistant": page_assistant, "Field diary": page_diary, "Photos": page_photos, "Estimates": page_estimates,
- "Field & weather": page_field, "Monitoring": page_monitoring}[page]()
+ "Field & weather": page_field, "Model": page_model, "Monitoring": page_monitoring}[page]()

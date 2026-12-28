@@ -1,0 +1,34 @@
+# The offline pipeline. `dvc repro` runs only the stages whose data, code or parameters changed;
+# dvc.lock pins the exact version of every input and output.
+stages:
+  prepare:
+    cmd: python -m nisaba.ml.prepare
+    deps: [data/raw/ecoirrigate_kolkata.csv.gz, data/sources.json, nisaba/ml/prepare.py, nisaba/ml/data.py]
+    outs:
+      - data/interim/ecoirrigate_kolkata.csv
+      - data/processed/hourly.parquet: {cache: false}
+    metrics:
+      - reports/ml/data_quality.json: {cache: false}
+  search:
+    cmd: python -m nisaba.ml.train --search
+    deps: [data/processed/hourly.parquet, nisaba/ml/train.py, nisaba/ml/features.py, nisaba/ml/model.py]
+    params: [data, features, split, train]
+    metrics:
+      - reports/ml/search.json: {cache: false}
+  train:
+    cmd: python -m nisaba.ml.train
+    deps: [data/processed/hourly.parquet, nisaba/ml/train.py, nisaba/ml/features.py, nisaba/ml/model.py]
+    params: [data, features, split, train]
+    outs:
+      - models/moisture/model.joblib: {cache: false}
+    metrics:
+      - models/moisture/model.json: {cache: false}
+  season:
+    cmd: python -m nisaba.ml.season
+    deps: [models/moisture/model.joblib, data/processed/hourly.parquet, nisaba/ml/season.py, nisaba/ml/continual.py,
+           nisaba/ml/deployments.py]
+    params: [data, features, split, train, continual]
+    outs:
+      - data/processed/season_forecasts.parquet
+    metrics:
+      - reports/ml/season.json: {cache: false}

@@ -18,6 +18,7 @@ from .settings import get_settings
 
 ALLOWED_FORMATS = {"JPEG": ("image/jpeg", ".jpg"), "PNG": ("image/png", ".png"), "WEBP": ("image/webp", ".webp")}
 MIN_SIDE = 64
+GPS_IFD = 0x8825
 KIND_HINTS = ("fruit", "leaf", "unknown")
 SAMPLE_UNITS = ("row", "plant", "truss", "meter")
 
@@ -44,6 +45,18 @@ def image_quality(image: Image.Image) -> dict:
         flags.append("possibly_blurry")
     quality["flags"] = flags
     return quality
+
+
+def without_location(data: bytes, image: Image.Image) -> bytes:
+    """Phone photos carry GPS coordinates; the grower's location is not needed, so it is not stored."""
+    exif = image.getexif()
+    if not exif.get_ifd(GPS_IFD):
+        return data
+    del exif[GPS_IFD]
+    out = io.BytesIO()
+    options = {"quality": "keep"} if image.format == "JPEG" else {"lossless": True} if image.format == "WEBP" else {}
+    image.save(out, format=image.format, exif=exif, **options)
+    return out.getvalue()
 
 
 def _coverage(conn: sqlite3.Connection, amount, row) -> tuple[float | None, int | None]:
@@ -121,7 +134,7 @@ def save_media(conn: sqlite3.Connection, data: bytes, *, filename: str | None = 
     path = folder / f"{digest}{ext}"
     if not path.exists():
         tmp = path.with_suffix(".tmp")
-        tmp.write_bytes(data)
+        tmp.write_bytes(without_location(data, image))
         tmp.replace(path)
     quality = image_quality(image)
     cur = conn.execute(

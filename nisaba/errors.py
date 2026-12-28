@@ -20,3 +20,7 @@ class Unavailable(NisabaError):
     """An upstream source (weather API, model files, LLM) cannot answer right now."""
 
     status_code = 503
+
+    def __init__(self, message: str, detail: str | None = None) -> None:
+        super().__init__(message)
+        self.detail = detail or message  # technical cause, for logs and monitoring only

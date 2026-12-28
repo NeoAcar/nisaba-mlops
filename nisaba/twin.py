@@ -491,7 +491,7 @@ def _forecast_block(conn: sqlite3.Connection, as_of: datetime, rows_out: list[di
         if x:
             r["forecast"] = {k: x[k] for k in ("below_threshold_at", "below_threshold_at_earliest",
                                                "in_24h_pct", "end_pct")}
-    return {"model": f["model"], "horizon_hours": f["horizon_hours"], "field": f["field"],
+    return {"model": f["model"], "source": f["source"], "horizon_hours": f["horizon_hours"], "field": f["field"],
             "rows": f["rows"], "assumption": f["assumption"]}
 
 

@@ -245,7 +245,7 @@ function render(){
     const line = `${padL},${y(now)} ` + pts.map((p, i) => `${x(i)},${y(p.m)}`).join(" ");
     const days = pts.map((p, i) => local(p.t).h === "00" ? `<line x1="${x(i)}" x2="${x(i)}" y1="4" y2="${Hh - 14}" stroke="${css("--line")}"/><text x="${x(i) + 3}" y="${Hh - 3}" font-size="10" fill="${css("--muted")}">${dateTr(p.t)}</text>` : "").join("");
     const end = pts[n - 1].m;
-    box.innerHTML = `<div class="fc-title">${r ? "Karık " + r.row : "Tarla"} · sulanmazsa 48 saat <span>Chronos-2</span></div>
+    box.innerHTML = `<div class="fc-title">${r ? "Karık " + r.row : "Tarla"} · sulanmazsa 48 saat <span>${FC.source === "trained" ? "model " + FC.model.split("@")[1] : FC.source === "degraded" ? "⚠️ basit tahmin" : "yedek model"}</span></div>
       <svg viewBox="0 0 ${W} ${Hh}" style="margin-top:4px" role="img" aria-label="Nem tahmini">
         ${days}
         <line x1="0" x2="${W}" y1="${y(thr)}" y2="${y(thr)}" stroke="${css("--bad")}" stroke-dasharray="4 3"/>

@@ -6,6 +6,7 @@ agent loop can be tested without network access or an API key.
 """
 from __future__ import annotations
 
+import logging
 import time
 from dataclasses import dataclass, field
 from typing import Protocol
@@ -16,6 +17,10 @@ from ..errors import Unavailable
 from ..settings import get_settings
 
 RETRY_STATUS = {429, 500, 502, 503, 504}
+OUTAGE = ("Asistan şu an yanıt veremiyor. Tarla haritası, tahminler, günlük ve fotoğraf analizi çalışmaya devam "
+          "ediyor; kayıtlarını Field diary sayfasından girebilirsin.")
+
+log = logging.getLogger("nisaba.llm")
 
 
 @dataclass
@@ -67,7 +72,8 @@ class DeepSeekClient:
                 if response.status_code not in RETRY_STATUS:
                     break
             time.sleep(min(8, 2 ** attempt))
-        raise Unavailable(f"LLM request failed ({last_error})")
+        log.error("LLM request failed: %s", last_error)  # e.g. 402 = the provider account has no balance left
+        raise Unavailable(OUTAGE, detail=last_error)
 
 
 class ScriptedLLM:

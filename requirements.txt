@@ -47,7 +47,7 @@ pydantic==2.14.2
 pydantic-core==2.50.2
 pygments==2.21.0
 pyparsing==3.3.3
-python-dateutil==4.0.0
+python-dateutil==2.9.0.post0
 pyyaml==6.0.3
 regex==2026.9.29
 requests==2.34.2
@@ -74,6 +74,10 @@ ultralytics==8.4.202
 ultralytics-platform==0.1.102
 ultralytics-thop==2.2.5
 urllib3==2.8.0
+# Trained moisture model and experiment tracking
+scikit-learn==1.9.1
+joblib==1.6.0
+mlflow==3.19.0
 # Application services
 fastapi==0.167.0
 uvicorn[standard]==0.56.0

@@ -13,7 +13,7 @@ from typing import Any, Iterator
 
 from .settings import get_settings
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS schema_info (
@@ -225,6 +225,54 @@ CREATE TABLE IF NOT EXISTS weather_cache (
     longitude REAL NOT NULL,
     payload TEXT NOT NULL,
     fetched_at TEXT NOT NULL
+);
+
+-- Lifecycle of the trained moisture model. All times are field (replay) time, so moving the replay clock back
+-- shows the model that was serving then, never one trained on later data.
+CREATE TABLE IF NOT EXISTS model_deployments (
+    version INTEGER PRIMARY KEY,
+    stage TEXT NOT NULL CHECK (stage IN ('shadow', 'champion', 'retired', 'rejected')),
+    trained_through TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    path TEXT NOT NULL,
+    sha256 TEXT NOT NULL,
+    expected_mae REAL NOT NULL,
+    mlflow_run_id TEXT,
+    shadow_from TEXT,
+    serving_from TEXT,
+    serving_until TEXT,
+    decision TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS forecast_log (
+    origin TEXT NOT NULL,
+    version INTEGER NOT NULL REFERENCES model_deployments(version),
+    horizon INTEGER NOT NULL,
+    target_time TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('champion', 'shadow')),
+    base REAL NOT NULL,
+    p10 REAL NOT NULL,
+    p50 REAL NOT NULL,
+    p90 REAL NOT NULL,
+    actual REAL,
+    label_state TEXT NOT NULL DEFAULT 'waiting' CHECK (label_state IN ('waiting', 'ok', 'watered', 'missing')),
+    PRIMARY KEY (origin, version, horizon)
+);
+CREATE INDEX IF NOT EXISTS ix_forecast_waiting ON forecast_log(label_state, target_time);
+
+CREATE TABLE IF NOT EXISTS feature_log (
+    origin TEXT PRIMARY KEY,
+    features TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS ml_events (
+    id INTEGER PRIMARY KEY,
+    field_time TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    message TEXT NOT NULL,
+    details TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS worker_heartbeat (

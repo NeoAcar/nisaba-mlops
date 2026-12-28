@@ -1,21 +1,14 @@
-"""Soil-moisture forecast for the field and each row (karık), with Chronos-2.
+"""Soil-moisture forecast for the field and each row (karık).
 
-Field level: Chronos-2 (amazon/chronos-2, pinned in the model manifest) forecasts
-the hourly field sensor series zero-shot. Watering and rain show up as sudden
-rises; these are removed from the history first (hourly rises above
-JUMP_PCT are set to zero), so the model sees only the drying curve and the
-forecast means "if nobody waters". Otherwise it learns the old watering rhythm
-and predicts rises nobody has planned. Context is the last 21 days up to the
-current field time. Air temperature (sensor in the past, the ECMWF forecast for
-the future) can be passed as a covariate; it is off because it did not help in
-the backtest. Output: 10/50/90 %
-quantiles. The model was chosen against simple baselines with
-scripts/backtest_moisture.py (reports/moisture_backtest.md).
+Field level, in this order:
+  1. the trained model that was champion at the field time (nisaba/ml), ~50 KB, a few ms;
+  2. Chronos-2 zero-shot, if its optional files are installed and no trained model exists for that time;
+  3. "it keeps drying as in the last 24 h", marked as degraded.
+Watering and rain show up as sudden rises and are removed from the history, so
+every forecast answers "if nobody waters".
 
 Row level: the field forecast plus each row's current deviation from the digital
-twin (kept constant: every row dries at the forecast field rate). Future watering is unknown, so the
-forecast answers "if nobody waters": the moment a row drops below the review
-threshold is when it should be checked or watered.
+twin, kept constant: every row dries at the forecast field rate.
 """
 from __future__ import annotations
 
@@ -26,13 +19,14 @@ from typing import Protocol
 import pandas as pd
 
 from . import clock, registry, sensors, weather
-from .errors import InvalidInput, NisabaError
+from .ml import continual, data as ml_data, deployments, features as F, params
+from .errors import InvalidInput, NisabaError, Unavailable
 
-METHOD_VERSION = "chronos2-moisture-v1"
+METHOD_VERSION = "drying-forecast-v2"
 CONTEXT_HOURS = 21 * 24
-MAX_HORIZON = 72
+MAX_HORIZON = F.MAX_HORIZON
 QUANTILES = (0.1, 0.5, 0.9)
-JUMP_PCT = 0.25  # an hourly rise above this is watering or rain, not drying
+JUMP_PCT = params()["features"]["jump_pct"]  # an hourly rise above this is watering or rain, not drying
 # The backtest showed no gain from the forecast air temperature as a covariate (MAE 0.227 vs 0.221 without),
 # so it is off by default; the code path stays for other fields and longer forecast archives.
 USE_AIR_TEMPERATURE = False
@@ -68,20 +62,23 @@ class ChronosForecaster:
 
 
 _lock = threading.Lock()
-_forecaster: Forecaster | None = None
+_forecaster: Forecaster | None = None  # Chronos-2, loaded on first use
+_override: Forecaster | None = None    # tests put a stub here
 _cache: dict[tuple, dict] = {}
 
 
 def set_forecaster(forecaster: Forecaster | None) -> None:
     """Swap the model (tests use a stub); clears the cache."""
-    global _forecaster
+    global _override
     with _lock:
-        _forecaster = forecaster
+        _override = forecaster
         _cache.clear()
 
 
 def get_forecaster() -> Forecaster:
     global _forecaster
+    if _override is not None:
+        return _override
     with _lock:
         if _forecaster is None:
             _forecaster = ChronosForecaster()
@@ -130,31 +127,68 @@ def predict_drying(model: Forecaster, context: pd.DataFrame, future: pd.DataFram
     return pred.assign(p10=pred["p10"] + shift, p50=pred["p50"] + shift, p90=pred["p90"] + shift)
 
 
+def _trained(conn, as_of: datetime, deployment: dict, horizon: int) -> tuple[pd.DataFrame, float, pd.Timestamp] | None:
+    """Forecast path of the champion, its starting value and origin; None if its inputs are incomplete."""
+    at = pd.Timestamp(as_of).tz_convert(clock.field_tz()).tz_localize(None)
+    readings = continual.replay_feed().live(at, continual.HISTORY_HOURS)
+    problems = continual.check_live(readings, at)
+    if problems:
+        raise Unavailable("The sensor data failed its checks, so no forecast is given: " + "; ".join(problems))
+    hourly = continual.complete_hours(ml_data.to_hourly(readings), at)
+    x = F.build(hourly, JUMP_PCT, last_only=True)
+    if x[F.FEATURES].isna().any().any():
+        return None
+    return deployments.load(deployment).hourly_path(x, horizon), float(hourly["moisture"].iloc[-1]), hourly.index[-1]
+
+
+def _keep_drying(context: pd.DataFrame, horizon: int) -> pd.DataFrame:
+    """Last resort: yesterday's drying rate continues; the band grows with the horizon."""
+    rate = (context["drying"].iloc[-1] - context["drying"].iloc[-25]) / 24
+    hours = pd.Series(range(1, horizon + 1))
+    p50 = context["target"].iloc[-1] + rate * hours
+    return pd.DataFrame({"hour": hours, "p10": p50 - 0.02 * hours, "p50": p50, "p90": p50 + 0.02 * hours})
+
+
 def forecast_field(conn, as_of: datetime | None = None, horizon: int = 48) -> dict:
     as_of = as_of or clock.replay_now(conn)
     if not 1 <= int(horizon) <= MAX_HORIZON:
         raise InvalidInput(f"horizon_hours must be between 1 and {MAX_HORIZON}")
     horizon = int(horizon)
+    at = pd.Timestamp(as_of).tz_convert(clock.field_tz()).tz_localize(None)
+    deployment = None if _override is not None else deployments.champion(conn, at)
+    key = (str(at.floor("15min")), horizon, deployment["sha256"] if deployment else None)
+    if key in _cache:
+        return _cache[key]
     context = hourly_history(as_of)
     if len(context) < 72:
         raise NisabaError("Fewer than 3 days of sensor history before the current field time", 422)
-    origin = context["timestamp"].iloc[-1]
-    key = (str(origin), horizon)
-    if key in _cache:
-        return _cache[key]
-    future = future_temperature(conn, origin, horizon, as_of) if USE_AIR_TEMPERATURE else None
-    model = get_forecaster()
-    pred = predict_drying(model, context, future, horizon)
+    trained = _trained(conn, as_of, deployment, horizon) if deployment else None
+    covariates: list[str] = []
+    if trained is not None:
+        pred, last_value, origin = trained
+        version, source = f"nisaba-moisture@v{deployment['version']}", "trained"
+    else:
+        origin, last_value = context["timestamp"].iloc[-1], float(context["target"].iloc[-1])
+        try:
+            model = get_forecaster()
+            future = future_temperature(conn, origin, horizon, as_of) if USE_AIR_TEMPERATURE else None
+            covariates = ["air temperature (forecast)"] if future is not None else []
+            pred = predict_drying(model, context, future, horizon).assign(hour=range(1, horizon + 1))
+            version, source = model.version, "zero-shot"
+        except (NisabaError, ImportError, OSError):
+            pred, version, source = _keep_drying(context, horizon), "last-24h-drying-rate", "degraded"
     tz = clock.field_tz()
-    points = [{"time": clock.iso(ts.to_pydatetime().replace(tzinfo=tz)), "p10": round(float(a), 3),
+
+    def iso(t: pd.Timestamp) -> str:
+        return clock.iso(t.to_pydatetime().replace(tzinfo=tz))
+
+    points = [{"time": iso(origin + pd.Timedelta(hours=int(h))), "p10": round(float(a), 3),
                "p50": round(float(b), 3), "p90": round(float(c), 3)}
-              for ts, a, b, c in zip(pred["timestamp"], pred["p10"], pred["p50"], pred["p90"])]
+              for h, a, b, c in zip(pred["hour"], pred["p10"], pred["p50"], pred["p90"])]
     result = {
-        "method_version": METHOD_VERSION, "model": model.version,
-        "as_of": clock.iso(as_of), "last_observation": clock.iso(origin.to_pydatetime().replace(tzinfo=tz)),
-        "last_value": round(float(context["target"].iloc[-1]), 3),
-        "horizon_hours": horizon, "context_hours": len(context),
-        "covariates": ["air temperature (forecast)"] if future is not None else [],
+        "method_version": METHOD_VERSION, "model": version, "source": source,
+        "as_of": clock.iso(as_of), "last_observation": iso(origin), "last_value": round(last_value, 3),
+        "horizon_hours": horizon, "context_hours": len(context), "covariates": covariates,
         "jumps_removed_in_context": int(context["jumps"].sum()),
         "points": points,
         "assumption": "If nobody waters and it does not rain: past watering and rain jumps are removed.",
@@ -203,10 +237,10 @@ def forecast_rows(conn, as_of: datetime | None = None, horizon: int = 48, row: i
         if row is not None:
             entry["points"] = [{"time": t, "p10": a, "p50": b, "p90": c} for t, a, b, c in zip(times, p10, p50, p90)]
         rows_out.append(entry)
-    return {"as_of": field["as_of"], "model": field["model"], "method_version": METHOD_VERSION,
+    return {"as_of": field["as_of"], "model": field["model"], "source": field["source"], "method_version": METHOD_VERSION,
             "horizon_hours": field["horizon_hours"], "review_threshold_pct": threshold,
             "covariates": field["covariates"], "field": field["points"],
             "rows": rows_out, "assumption": field["assumption"],
-            "how": "Chronos-2 forecasts how the field sensor dries (past watering/rain jumps removed); each row adds "
-                   "its current difference to the field (from row-specific watering), kept constant over the horizon. below_threshold_at uses the median, _earliest the 10 % "
-                   "quantile. Watering resets a row; this forecast assumes none."}
+            "how": "A model trained on this sensor forecasts how the field dries (past watering/rain removed); each row "
+                   "adds its current difference to the field (from row-specific watering), kept constant. "
+                   "below_threshold_at uses the median, _earliest the 10 % quantile. Watering resets a row; this forecast assumes none."}

@@ -8,9 +8,9 @@ UI_PORT=${UI_PORT:-8501}
 export NISABA_API_URL=${NISABA_API_URL:-http://localhost:$API_PORT}
 
 trap 'kill 0' EXIT INT TERM
-$PY -m uvicorn nisaba.api:app --host 0.0.0.0 --port "$API_PORT" &
+$PY -m uvicorn nisaba.api:app --host "${API_HOST:-127.0.0.1}" --port "$API_PORT" &
 $PY -m nisaba.worker &
-$PY -m streamlit run ui/app.py --server.port "$UI_PORT" --server.headless true \
+$PY -m streamlit run ui/app.py --server.port "$UI_PORT" --server.address "${UI_HOST:-127.0.0.1}" --server.headless true \
     --browser.gatherUsageStats false &
 echo "API http://localhost:$API_PORT/docs   UI http://localhost:$UI_PORT"
 wait

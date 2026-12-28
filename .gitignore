@@ -16,3 +16,8 @@ data/knowledge/raw/
 *.aux
 *.log
 *.out
+# Slides of the course (not ours to publish)
+slayt/
+# Unpacked raw data; the pinned archive is in data/raw
+data/interim/
+data/processed/season_forecasts.parquet

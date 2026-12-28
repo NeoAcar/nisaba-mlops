@@ -1,71 +1,77 @@
-# Nisaba: Smart Agricultural Monitoring
+# Nisaba: smart monitoring for a tomato field
 
 YZV 448E MLOps (Fall 2026) · Abdullah Vefa Yankın · Emin Acar · Mustafa Kerem Bulut
 
-Nisaba is an end-to-end ML system for one tomato field. A grower logs irrigation, harvests and weighed
-samples by chat or form, uploads fruit and leaf photos, and asks questions. An LLM assistant calls tools
-that read and write durable field records, run pinned pretrained vision models, scale visible-fruit
-counts to the field and estimate the first ripe harvest from accumulated temperature. Every result is
-stored with its inputs and model version, and every service is monitored.
+A grower decides every day which row to water, whether a leaf spot matters and when to harvest. The evidence is
+scattered over memory, a few photos, one soil sensor and a weather app. Nisaba keeps it in one place, shows the field
+as a map, warns **before** a row gets too dry and answers questions in Turkish from the field's own records.
 
-The focus is the system around the models (validation, versioning, serving, a job queue, persistence,
-monitoring, fault recovery), not training new models.
+This is an MLOps project: the work is in the system around the models. How the design follows from the course topics,
+with measurements and what did not work, is in **[docs/DESIGN.md](docs/DESIGN.md)**.
 
-## Architecture
+| Model | Job | Origin | Kept healthy by |
+|---|---|---|---|
+| Moisture forecaster | Soil moisture for the next 48 h if nobody waters | **Trained here** on public sensor data (GBDT, 55 KB) | Live error, input drift, automatic retraining, shadow test, rollback |
+| Tomato detector + ripeness | Count and grade visible fruit in a photo | Pretrained YOLO26s, pinned | Photo-quality flags, confidence drop, grower corrections |
+| Leaf screening | Point out likely leaf diseases | Pretrained DINOv2, pinned | Wrong-scene guard, low-confidence warning |
+| Assistant | Turn messages into records, explain the numbers | DeepSeek API | Numbers only from tools, call log; the rest works without it |
+
+## How it fits together
 
 ```mermaid
 flowchart LR
-  UI[Streamlit UI<br/>chat · forms · photos · monitoring] -->|REST| API[FastAPI]
-  API --> AG[Assistant loop<br/>DeepSeek V4.1 Flash, tool calling]
-  AG -->|tools| SVC[Services<br/>records · estimates · sensors · weather]
-  API --> SVC
-  API -->|enqueue| Q[(SQLite<br/>records · jobs · runs · logs)]
-  W[Inference worker<br/>sequential, retries] -->|claim job| Q
-  W --> M[Pinned models<br/>YOLO26s detector + cls<br/>DINOv2-small leaf]
-  SVC --> Q
-  SVC --> S[Sensor replay<br/>EcoIrrigate Kolkata]
-  SVC --> WX[Open-Meteo Single Runs<br/>ECMWF IFS, cached]
-  MON[Monitoring + /metrics] --> Q
+  subgraph offline [Offline pipeline · DVC]
+    RAW[Published sensor file<br/>SHA-256 checked] --> VAL[Validate] --> FE[Hourly table] --> TR[Search + train<br/>MLflow] --> BUN[Model v1]
+  end
+  subgraph product [Running product]
+    UI[Field map, chat, photos<br/>Streamlit] -->|REST| API[FastAPI]
+    API <--> DB[(SQLite<br/>records, jobs, forecasts,<br/>versions, logs)]
+    W[Worker] <--> DB
+    W --> VIS[Photo models]
+    W --> LOOP[Model loop<br/>check data · log · label · monitor<br/>retrain · shadow · promote]
+    API --> LLM[Assistant tools]
+  end
+  BUN --> API
+  LOOP -->|new version| API
 ```
-
-| Component | Where | Notes |
-|---|---|---|
-| Field records | `nisaba/records.py` | Profile, irrigation/harvest/sample-weight/observation events, corrections with full history, tasks. Unit/date validation, idempotency keys. |
-| Photos | `nisaba/media.py` | Type/size checks, SHA-256 de-duplication, quality flags (dark, bright, blurry). Photos stay local. |
-| Job queue + worker | `nisaba/analysis.py`, `nisaba/worker.py` | SQLite queue, one sequential worker, exponential backoff, max attempts, stale-job recovery, heartbeat, fault injection for drills. |
-| Vision models | `nisaba/vision.py`, `nisaba/registry.py` | Detector → padded crop → ripeness classifier; DINOv2 leaf screen with a fruit-in-photo guard. Files pinned by HF revision + SHA-256. |
-| Estimates | `nisaba/estimates.py`, `quantity.py`, `harvest.py` | Visible-crop scaling (count, kg, scenario range); OSU EM 9305 degree-day first-harvest model. Stored with inputs and method version. |
-| Environment | `nisaba/sensors.py`, `nisaba/weather.py` | Replay clock (no future leakage), freshness/staleness, archived forecast runs chosen by publication time. |
-| Assistant | `nisaba/agent/` | DeepSeek chat completions with function tools; persisted conversation; every LLM and tool call logged. |
-| API / UI | `nisaba/api.py`, `ui/app.py` | REST API with OpenAPI docs at `/docs`; Streamlit UI is a pure API client. |
-| Monitoring | `nisaba/monitoring.py` | Latency p50/p95, error rates, queue, worker liveness, LLM tokens, confidence drift vs. evaluation baseline, correction rate, alerts, Prometheus `/metrics`. |
 
 ## Quick start
 
 ```bash
 uv venv --python 3.11 .venv
 uv pip install --python .venv/bin/python --index-strategy unsafe-best-match -r requirements.txt
-cp .env.example .env            # then put your DEEPSEEK_API_KEY in .env
-.venv/bin/python scripts/bootstrap_assets.py   # pinned models + demo data (verifies SHA-256)
-./scripts/run_dev.sh            # API :8000, worker, UI :8501
-.venv/bin/python scripts/seed_demo.py          # optional demo history (safe to re-run)
+cp .env.example .env                           # put your DEEPSEEK_API_KEY in .env (only the assistant needs it)
+.venv/bin/python scripts/bootstrap_assets.py   # pinned photo models, 120 MB, SHA-256 checked
+./scripts/run_dev.sh                           # API :8000, worker, UI :8501
+.venv/bin/python scripts/seed_demo.py          # demo history, safe to run twice
 ```
 
 Open http://localhost:8501. Set `API_PORT` / `UI_PORT` if the ports are taken.
 
-With Docker: `docker compose up --build` (API, worker and UI as three services sharing a data volume).
-The image build fails if a model file does not match the manifest.
+Docker: run the `bootstrap_assets.py` step, then `docker compose up --build`. One image runs four services: API
+(2 processes), worker, UI and the MLflow page (http://localhost:5000). The build fails if a model file was altered.
 
-`bootstrap_assets.py` copies models from the local `agropilot-research/` folder when present and
-otherwise downloads them from Hugging Face at the pinned revision. `--weather` pre-fetches the
-forecast runs for the demo window into `data/demo/weather/` (already included).
+## Rebuild the data and the model
+
+```bash
+uv pip install --python .venv/bin/python --index-strategy unsafe-best-match -r requirements-dev.txt
+source .venv/bin/activate
+dvc repro            # prepare -> search -> train -> season; runs only what changed
+dvc metrics show     # every reported number
+dvc params diff      # what changed in params.yaml
+mlflow ui --backend-store-uri sqlite:///var/mlflow.db
+```
+
+`params.yaml` holds every setting, `dvc.lock` the exact version of every input and output. The raw file (780 KB), the
+hourly table and model v1 are in git, so a clone works without a DVC remote; no shared remote is configured. The
+`season` stage compares with Chronos-2 only if `bootstrap_assets.py --optional` fetched it.
 
 ## Demo walkthrough
 
 0. **Tarla** (default page): the field's digital twin drawn as a field, for growers rather than engineers.
    12 rows (karık); hover a row for its moisture, last watering, estimated fruit and first ripe date; click for the
    calculation behind the count. Toggle 💧 Nem / 🍅 Hasat. The seed plants two problems: row 7's drip line was
-   skipped (it shows as dry) and row 7 has a leaf-spot note. Ask "7. karık nasıl?" in the box below the map.
+   skipped (the forecast says it reaches the review level at about 11:00) and row 7 has a leaf-spot note. Ask "7. karık nasıl?" in the box below the map.
 1. **Assistant**: "Bu sabah 7'de 140 litre suladım." The assistant saves event #N and confirms it.
    Then: "Aslında 130 litreydi." It corrects the event and keeps the previous value.
 2. **Photos**: upload a row photo (sample label `row-3`, one photo = row). The worker counts visible
@@ -76,7 +82,45 @@ forecast runs for the demo window into `data/demo/weather/` (already included).
    Advance the replay clock from the sidebar.
 5. **Monitoring → Failure drill**: arm 3 failures for `fruit`, analyse a photo. The job retries with
    backoff, then fails and raises an alert. Press *Retry* on the Photos page and it succeeds without a duplicate run.
-6. **Restart**: stop and start `run_dev.sh`; the diary, analyses and conversation are still there.
+6. **Model**: press *Let 7 days pass* a few times. The worker logs forecasts, scores them against the sensor, notices
+   shifted inputs, trains a challenger, runs it in shadow and promotes or rejects it. *Roll back* undoes a promotion.
+7. **Restart**: stop and start `run_dev.sh`; the diary, analyses and conversation are still there.
+
+## Results
+
+**Moisture forecast after deployment** (1 March - 25 April, never used for any choice; 220 forecast times,
+3,521 forecasts without watering or rain; mean absolute error in points of soil moisture):
+
+| Method | 1-48 h | 24 h | 48 h |
+|---|---:|---:|---:|
+| Moisture stays the same | 0.429 | 0.455 | 0.722 |
+| Yesterday's drying rate continues | 0.463 | 0.473 | 0.866 |
+| Chronos-2, zero-shot (478 MB) | 0.398 | 0.431 | 0.780 |
+| **Our model, never retrained** (55 KB) | 0.322 | 0.363 | 0.544 |
+| **Our model, retrained when a trigger fires** | 0.320 | 0.352 | 0.544 |
+
+**Fruit photos** (16 labelled photos, 165 tomatoes): precision 0.97, recall 0.96, count error 0.19 per photo, p95 220 ms
+on a laptop CPU. The photos come from the detector's own collection, so this checks integration, not field accuracy.
+
+**Service**: field map p95 20 ms for one user. With 32 simultaneous users 1 API process serves 31 maps/s and 4
+processes 108 maps/s, without errors (`scripts/load_test.py`, laptop with 16 threads).
+
+All numbers are in `reports/`; limits and failed ideas are in [docs/DESIGN.md](docs/DESIGN.md).
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `nisaba/ml/` | Data checks, features, training, versions, production loop, season experiment |
+| `nisaba/moisture_forecast.py` | Serves the version in service; falls back to Chronos-2, then to a simple rule |
+| `nisaba/worker.py`, `analysis.py` | Job queue with retries; runs photo jobs and the model loop |
+| `nisaba/vision.py`, `registry.py` | Photo models, pinned by revision and SHA-256 |
+| `nisaba/twin.py` | Row-by-row state of the field |
+| `nisaba/records.py`, `media.py`, `estimates.py` | Diary with correction history, photos, quantity and harvest estimates |
+| `nisaba/agent/` | Assistant loop and its 24 tools |
+| `nisaba/monitoring.py` | Alerts, `/monitoring`, Prometheus `/metrics` |
+| `params.yaml`, `dvc.yaml`, `dvc.lock` | Settings, pipeline, exact versions |
+| `.github/workflows/tests.yml` | Tests, model rebuild and quality gate, image build with smoke test |
 
 ## Digital twin (`nisaba/twin.py`)
 
@@ -98,29 +142,6 @@ Photo coverage (`row_number`, `sample_unit` truss/plant/meter, `sample_amount`) 
 which divides each count by what the photo covers and scales by field geometry (rows × row length or
 rows × plants × trusses). The assistant asks for coverage when it is missing and shows the calculation chain.
 
-## Soil-moisture forecast (`nisaba/moisture_forecast.py`)
-
-[Chronos-2](https://huggingface.co/amazon/chronos-2) (Apache-2.0, pinned in the model manifest, ~0.2 s per forecast
-on CPU, uses CUDA when available) forecasts the hourly field sensor zero-shot from the last 21 days. Watering and
-rain jumps are removed from the history first, so the forecast answers "if nobody waters"; each row keeps its
-current difference to the field (from the twin). The field map draws the 48 h path with its 10-90 % band, the
-alerts name rows that may cross the review threshold, and the assistant calls `forecast_soil_moisture` for
-"ne zaman kurur / ne zaman sulamalıyım" questions. `GET /forecast/moisture?row=&horizon_hours=` exposes it.
-
-`python scripts/backtest_moisture.py` (rolling origins every 12 h, 48 h horizon, archived ECMWF runs for the
-covariate variant) writes `reports/moisture_backtest.md`. In windows without watering or rain, 21 Feb-18 Mar:
-
-| Method | MAE 1-48 h (points) |
-|---|---|
-| Chronos-2, jumps removed (used) | 0.221 |
-| Chronos-2, jumps removed + forecast air temperature | 0.227 |
-| Chronos-2, raw series | 0.239 |
-| Repeat yesterday's drying | 0.250 |
-| Persistence | 0.321 |
-
-The air-temperature covariate did not help, so it is off by default. p10-p90 coverage is 77 % on that window and
-68 % over 27 Jan-22 Apr (intervals are somewhat too narrow).
-
 ## Data and models
 
 | Source | Used for | License / caveat |
@@ -128,58 +149,25 @@ The air-temperature covariate did not help, so it is off by default. p10-p90 cov
 | [ParsaVictor/tomato-ripeness-yolo26](https://huggingface.co/ParsaVictor/tomato-ripeness-yolo26) `c9e792b` | Tomato detector + ripeness classifier | AGPL-3.0 |
 | [rodynaemad/plant-disease-dinov2-small](https://huggingface.co/rodynaemad/plant-disease-dinov2-small) `06ebf5e` | Leaf disease screening | CC-BY-SA-4.0; trained on lab-style PlantVillage photos |
 | [ParsaVictor/tomato-ripeness-detection](https://huggingface.co/datasets/ParsaVictor/tomato-ripeness-detection) | 16 labelled demo/evaluation photos | Same source collection as the detector |
-| [EcoIrrigate Kolkata](https://data.mendeley.com/datasets/8x4v7yy3ds/1) | Soil moisture/temperature replay, daily temperatures | Naive timestamps, read as Asia/Kolkata (assumption) |
+| [EcoIrrigate Kolkata](https://data.mendeley.com/datasets/8x4v7yy3ds/1) | Training data (2 farms, 110 days) and the live replay (farm 1) | CC BY 4.0; naive timestamps, read as Asia/Kolkata (assumption) |
 | [Open-Meteo Single Runs](https://open-meteo.com/en/docs/single-runs-api) | Archived ECMWF IFS forecasts | Run used only if published (run + 7 h) before the field time |
 | TAGEM *Sebze Zararlıları Zirai Mücadele Teknik Talimatları*; İklim Dostu Çiftlikler *Domates ve Biber Hastalık ve Zararlıları* (Hatay) | `search_handbook`: BM25 over 111 pages, cited by title and page | Public Turkish documents; built with `scripts/build_handbook.py`; no doses are given |
-| [amazon/chronos-2](https://huggingface.co/amazon/chronos-2) `29ec376` | Soil-moisture forecast | Apache-2.0; zero-shot, no fine-tuning |
+| [amazon/chronos-2](https://huggingface.co/amazon/chronos-2) `29ec376` | Benchmark and optional fallback for the moisture forecast | Apache-2.0; 478 MB, not needed to run the product |
 | [OSU EM 9305 Table 6](https://extension.oregonstate.edu/catalog/em-9305-vegetable-degree-day-models-introduction-farmers-gardeners) | First-harvest degree-day targets | Western Oregon calibration; 4 cultivars |
 
 Photos and sensor readings come from unrelated public sources. The demo labels them as such and never
 presents them as the same real field.
 
-## Evaluation
-
-`python scripts/evaluate.py` writes `reports/evaluation.md` and `reports/evaluation.json` (also the
-drift baseline used by monitoring). Current results on the 16-photo demo sample (CPU):
-
-| Group | Reference | Detected | Matched (IoU ≥ 0.5) | Count MAE | Precision | Recall |
-|---|---:|---:|---:|---:|---:|---:|
-| all | 165 | 164 | 159 | 0.19 | 0.97 | 0.96 |
-| greenhouse on-plant | 66 | 65 | 61 | 0.50 | 0.94 | 0.92 |
-
-Detector + ripeness latency: p50 ≈ 130 ms, p95 ≈ 220 ms per photo. Leaf screen: 3/3 PlantVillage
-examples correct. These photos come from the detector's own training collection, so the numbers check
-integration and latency, not independent field accuracy.
-
 ## Tests
 
 ```bash
-.venv/bin/python -m pytest -q                 # 41 tests, includes real-model tests
-.venv/bin/python -m pytest -q -m "not slow"   # skip model loading
+.venv/bin/python -m pytest -q -m "not slow"   # 75 tests, 20 s, no model downloads
+.venv/bin/python -m pytest -q -m slow         # 4 tests with the real pretrained models
 ```
 
-They cover validation, idempotency, correction history, the job retry/fail/manual-retry path, stale-job
-recovery, persistence across reconnects, the assistant tool loop (scripted LLM), forecast run
-selection, no future leakage in the replay, estimates, the API and the real models.
-
-## Design decisions and limits
-
-- **SQLite + one worker**: enough for one field, keeps memory predictable on a CPU laptop, and lets
-  API, worker and monitoring share state without extra infrastructure. A larger deployment would swap
-  in Postgres and a broker without changing the service functions.
-- **Numbers come from tools, not the LLM.** The assistant only sees structured results; photos never
-  leave the machine. Tool calls are idempotent per call ID, so a retried turn cannot double-record.
-- **No irrigation dosing, no diagnosis, no season-yield prediction.** Leaf results are a screening aid;
-  quantity estimates are conditional on representative samples; harvest dates are model thresholds.
-- The sensor review threshold is the 10th percentile of that sensor's own history, a prompt to look,
-  not an agronomic threshold.
-
-## Ethics, privacy, security
-
-Photos and records stay local; only structured results go to the hosted LLM (DeepSeek). The API key is
-read from `.env` (git-ignored). Disease screening can be wrong on field photos (domain shift from lab
-images) and is labelled as such; growers can correct every model output, and corrections are tracked
-as a monitoring signal. The API has no authentication: run it on a trusted network only.
+Beyond the usual unit and API tests they check that serving and training compute identical features, that no label from
+the future is used, that the model beats every simple baseline, that a shifted probe does not change the predicted
+drying, that bad sensor data stops the loop, that a worse challenger is rejected and that a rollback works.
 
 ## Team ownership
 

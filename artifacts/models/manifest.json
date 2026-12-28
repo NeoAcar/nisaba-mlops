@@ -57,7 +57,7 @@
     }
   },
   "moisture_forecaster": {
-    "task": "Forecast field soil moisture (zero-shot time-series forecasting with covariates)",
+    "task": "Fallback and benchmark for the trained moisture model (zero-shot time-series forecasting)",
     "framework": "chronos-forecasting",
     "repo": "amazon/chronos-2",
     "revision": "29ec3766d36d6f73f0696f85560a422f50e8498c",
@@ -75,6 +75,7 @@
         "size": 477930472,
         "sha256": "ddcda3c7508bf2528087723e98a20707cc04b7f370ae275a9fd88078ddba4f42"
       }
-    }
+    },
+    "optional": true
   }
 }

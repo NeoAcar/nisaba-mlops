@@ -1,8 +1,16 @@
+.git
+.dvc
+.github
 .venv
 var
 .env
 agropilot-research
+slayt
+data/interim
+data/knowledge/raw
+artifacts/models/moisture_forecaster
 **/__pycache__
 .pytest_cache
 *.pdf
 *.html
+!ui/*.html

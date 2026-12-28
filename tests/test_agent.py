@@ -65,3 +65,22 @@ def test_history_survives_restart_and_drops_old_reasoning(conn):
 def test_argument_validation(conn):
     text, is_error = agent.run_tool(conn, None, call("c9", "estimate_quantity", run_ids=["x"], unit="row"))
     assert is_error and "items must be integer" in json.loads(text)["error"]
+
+
+def test_provider_outage_is_explained_to_the_grower_and_logged_for_operators(conn, monkeypatch):
+    """E.g. HTTP 402, no balance left at the provider: a clear message, no raw response, cause kept in monitoring."""
+    import httpx
+    import pytest
+
+    from nisaba import monitoring
+    from nisaba.agent import agent, llm
+    from nisaba.errors import Unavailable
+
+    client = llm.DeepSeekClient(api_key="test")
+    client.http = httpx.Client(base_url="http://llm", transport=httpx.MockTransport(
+        lambda request: httpx.Response(402, json={"error": {"message": "Insufficient Balance"}})))
+    conversation = agent.new_conversation(conn)
+    with pytest.raises(Unavailable) as caught:
+        agent.chat(conn, conversation, "Merhaba", llm=client)
+    assert "Insufficient" not in str(caught.value) and "Tarla haritası" in str(caught.value)
+    assert "Insufficient Balance" in monitoring.llm_summary(conn)["last_error"]

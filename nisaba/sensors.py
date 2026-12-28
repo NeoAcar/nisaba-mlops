@@ -65,8 +65,8 @@ def field_status(as_of: datetime) -> dict:
     latest = visible.iloc[-1]
     age_min = (as_of - last_time).total_seconds() / 60
     day_ago = visible.loc[pd.Timestamp(as_of - timedelta(hours=24)):]
-    history = frame()["soil_moisture_pct"]
-    low_threshold = float(history.quantile(0.10))
+    # only readings up to now: the whole file would leak future moisture into today's decision
+    low_threshold = float(visible["soil_moisture_pct"].quantile(0.10))
     moisture = float(latest["soil_moisture_pct"])
     reading = {name: round(float(latest[name]), 3) for name in COLUMNS.values()}
     out = {
@@ -84,7 +84,7 @@ def field_status(as_of: datetime) -> dict:
         "review_rule": {
             "low_moisture_threshold_pct": round(low_threshold, 3),
             "below_threshold": moisture < low_threshold,
-            "origin": "10th percentile of this sensor's own history; a review prompt, not an agronomic "
+            "origin": "10th percentile of this sensor's readings so far; a review prompt, not an agronomic "
                       "dryness threshold or irrigation dose.",
         },
         "units": {"soil_moisture_pct": "% volumetric", "soil_temperature_c": "°C",

@@ -8,10 +8,13 @@ from __future__ import annotations
 
 import json
 import sqlite3
+
+import pandas as pd
 from datetime import timedelta
 from statistics import mean
 
 from . import analysis, clock, db, registry, sensors
+from .ml import continual, deployments, params
 from .settings import get_settings
 
 WORKER_ALIVE_SECONDS = 30
@@ -99,6 +102,7 @@ def llm_summary(conn: sqlite3.Connection, hours: float = 24) -> dict:
         "input_tokens": sum(r["input_tokens"] or 0 for r in ok),
         "output_tokens": sum(r["output_tokens"] or 0 for r in ok),
         "cache_hit_tokens": sum(r["cache_hit_tokens"] or 0 for r in ok),
+        "last_error": next((r["error"][:160] for r in rows if r["error"]), None),
         "models": sorted({r["model"] for r in rows}),
         "tools": [{"tool": t["tool"], "calls": t["n"], "errors": t["errors"],
                    "avg_ms": round(t["avg_ms"], 1)} for t in tools],
@@ -153,6 +157,35 @@ def data_summary(conn: sqlite3.Connection) -> dict:
             "weather_cache": {"runs": weather_rows["n"], "last_fetched": weather_rows["last"]}}
 
 
+def moisture_model(conn: sqlite3.Connection, detail: bool = False) -> dict:
+    """Live health of the trained moisture model at the last tick of the production loop."""
+    last = db.kv_get(conn, continual.LAST_TICK)
+    out = {"last_tick": last, "sensor_check": db.kv_get(conn, "ml_data_state", "ok"), "health": None, "shadow": None}
+    if last is None:
+        return out
+    at = min(pd.Timestamp(last), pd.Timestamp(clock.replay_now(conn)).tz_localize(None))
+    out["health"] = continual.health(conn, at)
+    challenger = deployments.shadow(conn)
+    if challenger is not None:
+        current = deployments.champion(conn, at)
+        out["shadow"] = {"version": challenger["version"], "since": challenger["shadow_from"],
+                         "reason": challenger["reason"],
+                         "so_far": continual.compare(conn, current["version"], challenger["version"],
+                                                     pd.Timestamp(challenger["shadow_from"]))}
+    if detail:
+        out["versions"] = [{k: v for k, v in d.items() if k not in ("path", "created_at")}
+                           for d in deployments.history(conn)]
+        out["events"] = deployments.events(conn)
+        out["daily"] = [dict(r) for r in conn.execute(
+            "SELECT substr(target_time, 1, 10) day, version, COUNT(*) forecasts, ROUND(AVG(ABS(actual - p50)), 4) mae, "
+            "ROUND(AVG(ABS(actual - base)), 4) persistence_mae FROM forecast_log WHERE role = 'champion' "
+            "AND label_state = 'ok' GROUP BY day, version ORDER BY day")]
+        out["labels"] = {r["label_state"]: r["n"] for r in conn.execute(
+            "SELECT label_state, COUNT(*) n FROM forecast_log WHERE role = 'champion' GROUP BY label_state")}
+        out["settings"] = params()["continual"]
+    return out
+
+
 def overview(conn: sqlite3.Connection) -> dict:
     out = {
         "generated_at": clock.wall_iso(),
@@ -162,6 +195,7 @@ def overview(conn: sqlite3.Connection) -> dict:
         "llm": llm_summary(conn),
         "model_quality": model_quality(conn),
         "data": data_summary(conn),
+        "moisture_model": moisture_model(conn),
         "models": registry.status_all(verify_hash=False),
     }
     out["alerts"] = alerts(out)
@@ -182,7 +216,8 @@ def alerts(o: dict) -> list[dict]:
         found.append({"level": "warning", "message": f"Sensor feed is {o['data']['sensor'].get('status')} at the "
                       "current replay time."})
     if o["llm"]["errors"]:
-        found.append({"level": "warning", "message": f"{o['llm']['errors']} assistant LLM call(s) failed in 24 h."})
+        found.append({"level": "warning", "message": f"{o['llm']['errors']} assistant LLM call(s) failed in 24 h. "
+                      f"Last: {o['llm']['last_error']}"})
     if o["requests"]["errors_5xx"]:
         found.append({"level": "warning", "message": f"{o['requests']['errors_5xx']} API 5xx responses in 24 h."})
     drop = o["model_quality"]["fruit_confidence"]["drop"]
@@ -192,7 +227,18 @@ def alerts(o: dict) -> list[dict]:
     rate = o["model_quality"]["photo_quality_flag_rate"]
     if rate is not None and rate > 0.5:
         found.append({"level": "info", "message": "Over half of recent photos have quality flags (dark/blurry)."})
-    if not all(m["ok"] for m in o["models"]):
+    mm = o["moisture_model"]
+    if mm["sensor_check"] != "ok":
+        found.append({"level": "critical", "message": f"Live sensor data was rejected ({mm['sensor_check']}). Moisture "
+                      "forecasts and retraining are paused. Check the probe and the gateway's units."})
+    h, limits = mm["health"], params()["continual"]
+    if h and h["error_ratio"] is not None and h["error_ratio"] >= limits["mae_ratio"]:
+        found.append({"level": "warning", "message": f"Moisture forecast error is {h['error_ratio']:.1f}x the expected "
+                      f"level (v{h['version']}). A challenger is trained automatically; see the Model page."})
+    if h and len(h["drift"]["drifted"]) >= limits["drift_features"]:
+        found.append({"level": "info", "message": f"Inputs of the moisture model have shifted since training: "
+                      f"{', '.join(h['drift']['drifted'])}."})
+    if not all(m["ok"] for m in o["models"] if not m["optional"]):
         found.append({"level": "critical", "message": "A pinned model file is missing or has the wrong size."})
     return found
 
@@ -229,5 +275,15 @@ def prometheus(conn: sqlite3.Connection) -> str:
     metric("nisaba_correction_rate", o["model_quality"]["corrections"]["rate"], "Share of runs corrected by growers")
     sensor = o["data"]["sensor"]
     metric("nisaba_sensor_reading_age_minutes", sensor.get("reading_age_minutes"), "Age of latest replayed reading")
+    mm, h = o["moisture_model"], o["moisture_model"]["health"]
+    metric("nisaba_moisture_data_ok", int(mm["sensor_check"] == "ok"), "1 if live sensor data passes its checks")
+    if h:
+        metric("nisaba_moisture_model_version", h["version"], "Version of the moisture model in service")
+        metric("nisaba_moisture_mae_live", h["live"].get("mae"), "Error on forecasts whose outcome is known, 7 days")
+        metric("nisaba_moisture_mae_expected", h["expected_mae"], "Error measured on held-out days at training time")
+        metric("nisaba_moisture_coverage_live", h["live"].get("coverage"), "Share of outcomes inside the 10-90 % band")
+        for name, v in h["drift"]["features"].items():
+            metric("nisaba_moisture_input_ks", v["ks"], "KS distance of live inputs to training inputs",
+                   {"feature": name})
     metric("nisaba_alerts", len(o["alerts"]), "Active alert count")
     return "\n".join(lines) + "\n"
