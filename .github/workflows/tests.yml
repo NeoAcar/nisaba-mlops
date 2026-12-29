@@ -1,8 +1,13 @@
 name: ci
 
+# Every push is tested. A tag like v1.0.0 is tested in the same way and then published: the image that passed the
+# tests goes to ghcr.io, and a farm's machine installs it with scripts/deploy.sh v1.0.0.
 on:
   push:
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   tests:
@@ -35,6 +40,12 @@ jobs:
   image:
     needs: [tests, model]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write     # create the release
+      packages: write     # upload the image
+    env:
+      NISABA_IMAGE: ghcr.io/neoacar/nisaba
+      NISABA_TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'ci' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -46,7 +57,7 @@ jobs:
       - name: Build the image and start all services
         run: |
           echo "NISABA_API_KEY=ci-secret" > .env
-          docker compose up --build --detach --wait --wait-timeout 180
+          docker compose up --build --detach --wait --wait-timeout 240
       - name: Smoke test
         run: |
           curl -sf localhost:8000/ready
@@ -54,6 +65,26 @@ jobs:
           curl -sf -H "X-API-Key: ci-secret" localhost:8000/forecast/moisture | python -c "import json,sys; assert json.load(sys.stdin)['source'] == 'trained'"
           curl -sf localhost:8501/healthz
           curl -sf localhost:8501/api/twin | python -c "import json,sys; assert len(json.load(sys.stdin)['rows']) == 12"
+      - name: Monitoring collects the metrics and shows the dashboard
+        run: |
+          for i in $(seq 12); do
+            curl -s 'localhost:9090/api/v1/query?query=nisaba_worker_alive' | grep -q '"1"\]' && break; sleep 5
+          done
+          curl -s 'localhost:9090/api/v1/query?query=nisaba_worker_alive' | grep '"1"\]'
+          curl -sf localhost:3000/api/dashboards/uid/nisaba | grep -q 'Nisaba operations'
+      - name: Update, failed update and rollback with real containers
+        run: scripts/test_deploy.sh
       - name: Service logs
         if: always()
         run: docker compose logs --tail 60
+      - name: Publish the tested image and the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$NISABA_IMAGE:$NISABA_TAG"
+          digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$NISABA_IMAGE:$NISABA_TAG")
+          gh release create "$NISABA_TAG" --verify-tag --generate-notes --notes "Image: \`$digest\`
+
+          Install: \`scripts/deploy.sh $NISABA_TAG\`"

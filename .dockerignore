@@ -6,6 +6,10 @@ var
 .env
 agropilot-research
 slayt
+reports/final
+reports/presentation
+reports/midterm
+reports/progress
 data/interim
 data/knowledge/raw
 artifacts/models/moisture_forecaster

@@ -1,0 +1,15 @@
+# Collects /metrics from the API every 10 s and keeps the history. The API reads every number from the shared
+# database, so one address covers the API, the worker, the model loop and the assistant.
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+
+rule_files: [alerts.yml]
+
+scrape_configs:
+  - job_name: nisaba
+    static_configs:
+      - targets: ["api:8000"]
+    http_headers:
+      X-API-Key:
+        files: [/tmp/nisaba_api_key]   # written at start from NISABA_API_KEY; empty when no key is set

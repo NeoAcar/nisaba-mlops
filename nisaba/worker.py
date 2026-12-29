@@ -133,6 +133,10 @@ def main() -> None:
     signal.signal(signal.SIGINT, lambda *_: stop.set())
     log.info("Worker %s starting", WORKER_NAME)
     serve(stop)
+    # Everything is saved and the database is closed. Leave without waiting for threads of the numeric libraries:
+    # one worker was seen hanging there after it had stopped.
+    logging.shutdown()
+    os._exit(0)
 
 
 if __name__ == "__main__":

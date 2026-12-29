@@ -215,8 +215,9 @@ number(s, 9.0, 3.62, 3.7, "8,700×", "smaller than Chronos-2")
 text(s, 9.0, 5.42, 3.6, 1.3, ["Better than Chronos-2?", "Not proven: 19 % less error,", "interval −1 to 40 %"], size=19, color="warn")
 
 # ------------------------------------------------------------------ 7 loop
-s = slide("frame", seconds=65, notes="""
+s = slide("frame", seconds=72, notes="""
 Now the main part of the project. Before release there is one DVC pipeline. MLflow records every run, and our CI rebuilds the model from raw data and fails if the result differs.
+A version that passes is published, and one command installs it at the farm. If it does not start, the old one comes back.
 After release, a worker runs this loop every six hours of field time.
 First it checks the data. Broken data stops everything here. Then it logs the forecast, waits for the probe and scores it.
 If the error grows or the inputs drift, it trains a new model. But that model does not go live. It runs in shadow for at least four days on the same hours.
@@ -329,10 +330,10 @@ for x, head, col, items in ((L, "Built in", "water", (("Privacy", "photos stay o
 
 # ------------------------------------------------------------------ 13 demo
 s = slide("ink", notes="""
-[DEMO, 5 minutes. The app is already open at localhost:8511, clock at 1 March 08:00, clean database. Backup: demo_backup.mp4.]
+[DEMO, 5 minutes. The app is already open at localhost:8511 and the dashboard at localhost:3000/d/nisaba, clock at 1 March 08:00, clean database. Backup: demo_backup.mp4.]
 1. Tarla: press play. "This is our model's 48 hour forecast." Then Karık 7'yi sula, Kaydet. (60 s)
 2. Model: 7 gün ilerlet, twice. "v2 trained itself, runs in shadow, then goes live." (60 s)
-3. Terminal: stop the worker. Sistem: Yenile after 30 s. "Red alert, and the field page still works." (60 s)
+3. Terminal: stop the worker. Grafana tab (localhost:3000/d/nisaba) after 40 s: "Worker DOWN, critical. And the field page still works." (60 s)
 4. Model: 7 gün ilerlet, start the worker. "It catches up on the week it missed." (50 s)
 5. Ask the room: "v3's error is 0.145, the old one's is 0.145. Would you deploy it?" Then show: rejected. Roll back. (50 s)
 If one step takes longer than 40 seconds, switch to the video.
@@ -394,7 +395,7 @@ for i, (a, b) in enumerate((("Why SQLite and one worker?", "One field, a handful
                             ("Does it scale?", "32 users at once: 31 field maps per second with one API process, 108 with four, no errors."),
                             ("Train and serve skew?", "One feature function for both. A test cuts the history at three points and requires identical features."),
                             ("Why KS distance and no p-value?", "Readings hours apart are not independent, so a p-value would raise an alarm almost every day."),
-                            ("How is it tested?", "83 tests; CI rebuilds the model, builds the Docker image, starts all services and calls them."),
+                            ("How is it tested and shipped?", "86 tests; CI rebuilds the model, starts every container and tries a broken update. Tagged versions are published."),
                             ("How do you watch the photo models?", "No labels there: photo quality, model confidence and the growers’ corrections."))):
     text(s, L, 1.45 + i * .95, 3.95, .85, a, size=19, bold=True)
     text(s, 4.95, 1.45 + i * .95, 7.65, .9, b, size=18, color="muted")

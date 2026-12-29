@@ -97,7 +97,7 @@ async def nisaba_error(_: Request, exc: NisabaError):
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "release": get_settings().release}
 
 
 @app.get("/ready")

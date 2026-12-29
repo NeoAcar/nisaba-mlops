@@ -1,6 +1,8 @@
 .env
 .venv/
 var/
+# Which release scripts/deploy.sh installed on this machine
+.release
 __pycache__/
 .pytest_cache/
 .playwright-cli/

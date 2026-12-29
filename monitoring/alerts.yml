@@ -1,0 +1,17 @@
+groups:
+  - name: nisaba
+    rules:
+      # The one failure the product cannot report about itself.
+      - alert: ApiDown
+        expr: up{job="nisaba"} == 0
+        for: 30s
+        labels: {level: critical}
+        annotations: {summary: "The API has not answered for 30 s."}
+      # The product decides what is wrong (nisaba/monitoring.py); Prometheus adds when it started and keeps the history.
+      - alert: ProductCritical
+        expr: nisaba_alert{level="critical"} == 1
+        annotations: {summary: "{{ $labels.kind }}"}
+      - alert: ProductWarning
+        expr: nisaba_alert{level="warning"} == 1
+        for: 5m
+        annotations: {summary: "{{ $labels.kind }}"}

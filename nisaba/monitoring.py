@@ -261,6 +261,8 @@ def prometheus(conn: sqlite3.Connection) -> str:
         label = "" if not labels else "{" + ",".join(f'{k}="{v}"' for k, v in labels.items()) + "}"
         lines.append(f"{name}{label} {value}")
 
+    metric("nisaba_build_info", 1, "Release that is running", {"release": get_settings().release})
+    metric("nisaba_field_time_seconds", int(_ts(o["data"]["replay_now"]).timestamp()), "Field time (Unix seconds)")
     for status, n in o["jobs"]["by_status"].items():
         metric("nisaba_jobs", n, "Analysis jobs by status", {"status": status})
     for task, lat in o["jobs"]["latency"].items():
@@ -286,9 +288,19 @@ def prometheus(conn: sqlite3.Connection) -> str:
         metric("nisaba_moisture_model_version", h["version"], "Version of the moisture model in service")
         metric("nisaba_moisture_mae_live", h["live"].get("mae"), "Error on forecasts whose outcome is known, 7 days")
         metric("nisaba_moisture_mae_expected", h["expected_mae"], "Error measured on held-out days at training time")
+        limits = params()["continual"]
+        metric("nisaba_moisture_mae_trigger", round(h["expected_mae"] * limits["mae_ratio"], 4),
+               "Live error at which the model is retrained")
+        metric("nisaba_moisture_input_ks_limit", limits["drift_ks"], "KS distance that counts as drift")
         metric("nisaba_moisture_coverage_live", h["live"].get("coverage"), "Share of outcomes inside the 10-90 % band")
         for name, v in h["drift"]["features"].items():
             metric("nisaba_moisture_input_ks", v["ks"], "KS distance of live inputs to training inputs",
-                   {"feature": name})
+                   {"feature": name, "used_by_model": "yes" if v["used_by_model"] else "no"})
+    if mm["shadow"]:
+        metric("nisaba_moisture_shadow_version", mm["shadow"]["version"], "Version of the challenger in shadow")
+    for stage, n in conn.execute("SELECT stage, COUNT(*) FROM model_deployments GROUP BY stage"):
+        metric("nisaba_moisture_versions", n, "Model versions by stage", {"stage": stage})
     metric("nisaba_alerts", len(o["alerts"]), "Active alert count")
+    for a in o["alerts"]:
+        metric("nisaba_alert", 1, "Active alerts by kind", {"kind": a["kind"], "level": a["level"]})
     return "\n".join(lines) + "\n"

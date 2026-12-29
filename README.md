@@ -50,6 +50,23 @@ Open http://localhost:8501. Set `API_PORT` / `UI_PORT` if the ports are taken.
 
 Docker: run the `bootstrap_assets.py` step, then `docker compose up --build`. One image runs four services: API
 (2 processes), worker, UI and the MLflow page (http://localhost:5000). The build fails if a model file was altered.
+Prometheus and Grafana start with them; the operations dashboard is at http://localhost:3000/d/nisaba.
+
+Without Docker, `./scripts/run_monitoring.sh` starts the same dashboard next to `run_dev.sh` (first run downloads 600 MB).
+
+## Releases
+
+CI tests every push. A tag such as `v1.0.0` goes through the same tests, and the image that passed them is published to
+`ghcr.io/neoacar/nisaba`. A farm's machine needs Docker, a copy of this repository and a `.env` file:
+
+```bash
+scripts/deploy.sh v1.0.0       # copy the database, switch, check; go back by itself if the release is not healthy
+scripts/deploy.sh --rollback   # return to the release before
+```
+
+This rolls back the *application*. The moisture model has its own versions and its own rollback on the *Model* page.
+In CI, `scripts/test_deploy.sh` updates real containers, tries a release that crashes and checks that the old one is back
+with the diary intact. `python -m nisaba.backup` copies the database at any time; keep a copy on another disk.
 
 ## Rebuild the data and the model
 
@@ -124,9 +141,10 @@ All numbers are in `reports/`; limits and failed ideas are in [docs/DESIGN.md](d
 | `nisaba/twin.py` | Row-by-row state of the field |
 | `nisaba/records.py`, `media.py`, `estimates.py` | Diary with correction history, photos, quantity and harvest estimates |
 | `nisaba/agent/` | Assistant loop and its 24 tools |
-| `nisaba/monitoring.py` | Alerts, `/monitoring`, Prometheus `/metrics` |
+| `nisaba/monitoring.py`, `monitoring/` | Alerts, `/monitoring`, `/metrics`; Prometheus rules and Grafana dashboard |
+| `scripts/deploy.sh`, `nisaba/backup.py` | Install a release, roll back, copy the database |
 | `params.yaml`, `dvc.yaml`, `dvc.lock` | Settings, pipeline, exact versions |
-| `.github/workflows/tests.yml` | Tests, model rebuild and quality gate, image build with smoke test |
+| `.github/workflows/tests.yml` | Tests, model rebuild and quality gate, image, monitoring and update tests; publishes tagged releases |
 
 ## Digital twin (`nisaba/twin.py`)
 
@@ -167,7 +185,7 @@ presents them as the same real field.
 ## Tests
 
 ```bash
-.venv/bin/python -m pytest -q -m "not slow"   # 75 tests, 20 s, no model downloads
+.venv/bin/python -m pytest -q -m "not slow"   # 82 tests, no model downloads
 .venv/bin/python -m pytest -q -m slow         # 4 tests with the real pretrained models
 ```
 

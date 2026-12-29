@@ -1,0 +1,5 @@
+apiVersion: 1
+providers:
+  - name: nisaba
+    type: file
+    options: {path: "${DASHBOARD_DIR}"}

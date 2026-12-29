@@ -156,6 +156,8 @@ retake the photo, not a filter.
 |---|---|---|
 | Storage and compute | SQLite and files on one CPU machine | One field; no cloud bill |
 | Development | Pinned packages, git, DVC, MLflow, GitHub Actions | Same result on every machine; CI rebuilds the model and compares it |
+| Releases | A version tag publishes the image that passed CI; `scripts/deploy.sh` installs it and returns to the old one if it is not healthy | The farm runs what was tested, and nobody has to be there when an update fails |
+| Monitoring | The product decides what is wrong; Prometheus and Grafana keep the history | A dead API cannot report itself, and a trend shows more than the current number |
 | Scheduling | The worker's own loop; DVC for the offline pipeline | Six steps with one order; Airflow or Kubernetes would need more care than the product |
 | Model store | `model_deployments` table + model folder with SHA-256, linked to its MLflow run | Serving must not depend on a tracking server |
 
@@ -182,6 +184,9 @@ retake the photo, not a filter.
   The sensor farm's crop is not documented.
 - Row differences on the map are rules, not measurements; one probe stands for the field.
 - The assistant has functional tests but no scored set of conversations.
-- No shared DVC remote, and one machine: a disk failure loses the records unless `var/` is backed up.
+- No shared DVC remote, and one machine: the database is copied before each update, but to the same disk. A disk failure
+  loses the records unless a copy is kept elsewhere.
+- Alarms are shown on the dashboard; nobody is called or messaged yet. Dashboard time is real time, so after a clock jump
+  in the demo a week of field time appears as one step.
 - Next: judge live error relative to the "no change" rule, handle the fast drainage after a soaking, and
   a season on a real field with two probes.

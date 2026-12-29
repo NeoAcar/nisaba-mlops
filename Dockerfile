@@ -23,6 +23,10 @@ RUN python -c "from nisaba import registry; import sys; s = registry.status_all(
 bad = [m['name'] for m in s if not m['ok'] and not m['optional']]; sys.exit(f'bad model files: {bad}' if bad else 0)" \
  && python -c "from nisaba.ml import model, train; model.load(train.BUNDLE)"
 
+# Shown by /health, on the dashboard and checked by scripts/deploy.sh.
+ARG VERSION=dev
+ENV NISABA_VERSION=$VERSION
+
 RUN useradd --uid 1000 --create-home nisaba && mkdir -p /data && chown nisaba /data
 USER nisaba
 VOLUME ["/data"]

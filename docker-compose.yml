@@ -1,14 +1,18 @@
-# docker compose up --build   ->  UI http://localhost:8501, API http://localhost:8000/docs, MLflow http://localhost:5000
-# One image, four roles. Ports are bound to this machine only; set NISABA_API_KEY in .env before opening them up.
+# docker compose up --build   ->  UI http://localhost:8501, API http://localhost:8000/docs, MLflow http://localhost:5000,
+#                                 dashboard http://localhost:3000/d/nisaba, Prometheus http://localhost:9090
+# On a farm's machine use scripts/deploy.sh <release>: it runs the published image instead of building one.
+# One image, four roles, plus Prometheus and Grafana. Ports are bound to this machine only; set NISABA_API_KEY in .env before opening them up.
 x-nisaba: &nisaba
-  image: nisaba:latest
+  image: ${NISABA_IMAGE:-nisaba}:${NISABA_TAG:-latest}
   volumes: [nisaba-data:/data]
   restart: unless-stopped
 
 services:
   api:
     <<: *nisaba
-    build: .
+    build:
+      context: .
+      args: {VERSION: "${NISABA_TAG:-dev}"}
     env_file: .env
     ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
     healthcheck:
@@ -51,5 +55,47 @@ services:
     depends_on:
       api: {condition: service_healthy}
 
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    environment:
+      NISABA_API_KEY: ${NISABA_API_KEY:-}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        (umask 077; printf %s "$$NISABA_API_KEY" > /tmp/nisaba_api_key)
+        exec /bin/prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus --storage.tsdb.retention.time=90d
+    tmpfs: [/tmp]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    ports: ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9090/-/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    restart: unless-stopped
+    env_file: monitoring/grafana/grafana.env
+    environment:
+      PROMETHEUS_URL: http://prometheus:9090
+      DASHBOARD_DIR: /etc/nisaba/dashboards
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/nisaba/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports: ["127.0.0.1:${GRAFANA_PORT:-3000}:3000"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+
 volumes:
   nisaba-data:
+  prometheus-data:
+  grafana-data:

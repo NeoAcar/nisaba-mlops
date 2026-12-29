@@ -70,16 +70,16 @@ in our product was Chronos-2, a pretrained time-series model used without traini
 same checks: file checksum, physical range, stuck probe, gaps and duplicates.
 
 \textbf{Labels are free, with a bias.} Up to 48\,h after a forecast the probe shows the outcome. Windows with
-watering or rain (11\,\% of the forecasts) get no label, because they do not answer ``if nobody waters''.
+watering or rain (11\,\% of the forecasts) get no label, as they do not answer our question.
 
 \textbf{Features.} The inputs describe drying: change over the last 1 to 48\,h, time since the last wetting, clock hour and
 horizon. One function computes them for training and serving, and a test requires both to be identical. Adding weather
 \emph{raised} the validation error from 0.194 to 0.214: temperature climbs with the season, so the model meets values
-it has never seen. We monitor weather but do not feed it to the model.
+it has never seen. We only monitor weather.
 
 \textbf{A leak in our own product.} The ``too dry'' level was the 10th percentile of the whole sensor file, future
 included: 9.82 instead of 9.57. The map called a row dry because of readings that had not happened yet. After the fix it says the row
-will reach the level at about 11:00, which is also the more useful message.
+will reach the level at about 11:00.
 
 \section{Training and operation}
 \textbf{Selection} used three one-week folds before 1 March, split by time, with only labels already known at the training
@@ -130,10 +130,12 @@ model runs in \emph{shadow} for at least four days and goes live only if a day-w
 that it is better. One click rolls back. We chose shadow over A/B testing because one field has one stream of forecasts;
 splitting it would halve the evidence.
 
+\textbf{Releases.} A version tag publishes the Docker image that passed CI. One command installs it at the farm and returns to the old
+release if the new one is not healthy; CI tests this with a release that crashes. Prometheus and Grafana keep the history of error, drift and alerts.
+
 \textbf{Trade-offs.} Everything runs on one machine at the farm: photos stay private, there is no cloud bill, and the forecast needs no internet, but a
-disk failure loses the records unless they are backed up. SQLite and one worker replace a database server, a message broker and a scheduler. That is
-enough for one field and would be the first thing to change for many. We bought the vision and language models and built the
-loop, because ``if nobody waters'' labels are specific to this product.
+disk failure loses the records unless a copy is kept elsewhere. SQLite and one worker replace a database server, a message broker and a scheduler: enough for one field, the first thing to change
+for many. We bought the vision and language models and built the loop, because its labels are specific to this product.
 
 \section{Results}
 \begin{table}[!htb]
@@ -194,7 +196,7 @@ six that were rejected.}
 \end{figure}
 
 \textbf{Retraining gained about 1\,\%}, within noise. The features were chosen to be stable, so there was little to repair, and a weekly
-schedule did as well as triggers. Drift alarms were frequent and mostly harmless. We changed the drift rule once after a first run over
+schedule did as well as triggers. We changed the drift rule once after a first run over
 these weeks (count only inputs the model reads), so the triggered row is not a fully blind test; the others are unaffected.
 
 \textbf{The shadow test is insurance.} It turned away 12 of 16 new models, yet with healthy models the error is the same without it.
@@ -241,8 +243,8 @@ Very blurred & 0.25 & 0.64 & 16/16\\
 
 \textbf{Photos have no labels in production}, so we damaged labelled ones to see which signal moves (Table~\ref{tab:photos}).
 Strong blur cuts recall from 0.96 to 0.25 without any error message. The photo-quality flag reacts before the confidence drops, but it also
-flags 5 of 16 good photos, so we show it as a hint and do not block. These photos come from the detector's own
-collection and say nothing about accuracy in a new field.
+flags 5 of 16 good photos, so we show it as a hint and do not block. The photos come from the detector's own
+collection, not a new field.
 
 \section{Responsible use, limits and conclusion}
 \textbf{People.} Nisaba gives no irrigation or pesticide doses, and growers can correct every photo result. \textbf{Privacy.} Photos stay on the farm's
@@ -255,8 +257,8 @@ a model file with a wrong checksum is not opened, since it could run code.
 is unproven. The field never fell below the review level without a wetting, so we measured false warnings (5 in 220) but
 no caught events. One probe stands for all rows.
 
-\textbf{What measuring changed.} We expected retraining and the shadow test to lower the error; neither did so measurably. We first blamed April's error on rainy weather in general, until the data showed three days of extreme drainage. We expected
-a compressed leaf model to behave the same, and it changed diagnoses.
+\textbf{What measuring changed.} We expected retraining and the shadow test to lower the error; neither did so measurably. We first blamed April's error on rainy weather in general, until the data showed three days of extreme drainage. Compressing
+the leaf model changed diagnoses.
 
 \textbf{Conclusion.} Most of the value came from unglamorous parts: a leak found, inputs left out, broken data
 refused. A small model with a safety net was easier to trust than a large one without. Next we would judge live error relative to ``no change'' and test a season with two probes on a real field.
@@ -267,7 +269,7 @@ end-to-end tests.
 
 \textbf{AI use statement.} We used generative AI (Claude, Anthropic) to search literature and data, propose ideas, design methodology and
 experiments, implement methods and code, clean data, interpret results, and draft this report and its figures. The product's chat uses DeepSeek.
-The demo diary is invented and enters no result. AI-written code is covered by 83 automated tests, and the results come from
+The demo diary is invented and enters no result. AI-written code is covered by 86 automated tests, and the results come from
 scripts in the repository. We take responsibility for the final content.
 
 \begingroup

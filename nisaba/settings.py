@@ -71,6 +71,7 @@ class Settings:
 
     api_url: str
     api_key: str
+    release: str  # set in the image when it is built; "dev" outside an image
     max_upload_bytes: int = 15 * 1024 * 1024
     torch_threads: int = 4
     extra: dict = field(default_factory=dict)
@@ -112,6 +113,7 @@ def load_settings() -> Settings:
         llm_timeout_seconds=float(_env("NISABA_LLM_TIMEOUT", "120")),
         api_url=_env("NISABA_API_URL", "http://localhost:8000"),
         api_key=_env("NISABA_API_KEY", ""),
+        release=_env("NISABA_VERSION", "dev"),
         torch_threads=int(_env("NISABA_TORCH_THREADS", "4")),
     )
 
