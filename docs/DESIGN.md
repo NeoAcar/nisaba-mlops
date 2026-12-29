@@ -85,6 +85,12 @@ within a day, and no method saw it coming. These days cause 58 % of April's erro
 - **The warning itself is not proven.** In the test season the field never fell below the review level without rain or
   watering, so we can count false alarms (5 in 220 forecast times; 4 for Chronos-2) but not caught events.
 
+- **From forecast to a decision.** The watering plan turns the forecast into a deadline per row and the last cool hours before
+  it, never an amount. We wanted it to say "wait, rain is coming" and checked that first (`scripts/check_rain_forecast.py`): of
+  5 spells with 10 mm or more in the forecast, the soil got wetter in 2. So rain is shown but moves no deadline.
+- **Comparing rows** (*Sezon*): the crop is compared only for rows with a photo or harvest of their own. One photo is weak
+  evidence, so the page says how many there are and asks for another one.
+
 ## 5. Serving (W07, W08)
 
 - **Both prediction modes**: forecasts are computed on request (8 ms) from the current features, and the worker also

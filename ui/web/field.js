@@ -2,7 +2,7 @@
 import { h, $, fill, get, api, nf, pct, near, hm, wall, dateTr, dayName, acc, rowList, uuid, toast, fail, busy, rowPicker, field as label, num, segmented } from "./lib.js";
 import { Field3D, sunAngles } from "./field3d.js";
 
-const S = { twin: null, rain: [], mode: "natural", row: null, hour: 0, form: null };
+const S = { twin: null, rain: [], mode: "natural", row: null, hour: 0, form: null, rows: null };
 let scene = null, broken = false, playing = null, modeSeg;
 const LAT = 22.6, LON = 88.32;
 
@@ -38,7 +38,7 @@ export async function load({ animate = 0 } = {}) {
   modes(); render(); paint(animate);
 }
 export const setActive = on => { if (scene) scene.active = on; if (!on) stop(); };
-export const reset = () => { S.hour = 0; S.form = null; };
+export const reset = () => { S.hour = 0; S.form = S.rows = null; };
 
 function pad() {
   const wide = innerWidth > 900, r = S.row && wide ? 346 : 0; scene?.setPadding(wide ? { l: S.row ? 0 : S.mode === "natural" ? 328 : 500, r, t: 46, b: 190 } : { l: 0, r: 0, t: 40, b: 0 });
@@ -51,12 +51,13 @@ function paint(animate = 0) {
 
 function modes() {
   if (modeSeg) return;
-  modeSeg = segmented([["natural", "Tarla"], ["moisture", "Nem"], ["harvest", "Hasat"]], S.mode, m => { S.mode = m; scene?.setMode(m); pad(); renderToday(); paint(); }, "Görünüm");
+  modeSeg = segmented([["natural", "Tarla"], ["moisture", "Sulama"], ["harvest", "Hasat"]], S.mode, m => { S.mode = m; scene?.setMode(m); pad(); renderToday(); paint(); }, "Görünüm");
   $("modes").replaceWith(Object.assign(modeSeg, { id: "modes" }));
 }
 
-export function select(k, form = null) {
-  S.row = k; S.form = form; pad(); scene?.select(k); renderToday(); renderRow(); paint();
+// `rows`: what a form starts with, when it is about more than the selected row
+export function select(k, form = null, rows = null) {
+  S.row = k; S.form = form; S.rows = rows; pad(); scene?.select(k); renderToday(); renderRow(); paint();
 }
 function render() { renderToday(); renderRow(); dock(); }
 
@@ -102,9 +103,19 @@ function renderToday() {
   const f = finding(), sentRow = f.row;
   const rest = T.alerts.filter(a => !(a.row === sentRow && ["dry", "dry_soon"].includes(a.kind))).slice(0, S.mode === "moisture" ? 0 : 4);
   fill(el, h("h1", {}, f.title), h("p", { class: "sub" }, f.sub),
-    f.row && h("button", { class: "primary wide", onclick: () => select(f.row, "water") }, `Karık ${acc(f.row)} sula`),
-    S.mode === "moisture" ? moistureList() : rest.length ? h("ul", { class: "alerts" }, rest.map(a => { const [who, what] = alertLine(a); return h("li", { class: a.level }, a.row ? h("button", { onclick: () => select(a.row) }, h("b", {}, who), " ", what) : h("p", {}, h("b", {}, who), " ", what)); })) : null,
+    f.row && !(S.mode === "moisture" && T.watering_plan && isNow()) && h("button", { class: "primary wide", onclick: () => select(f.row, "water") }, `Karık ${acc(f.row)} sula`),
+    S.mode === "moisture" ? isNow() && T.watering_plan ? planList(T.watering_plan) : moistureList() : rest.length ? h("ul", { class: "alerts" }, rest.map(a => { const [who, what] = alertLine(a); return h("li", { class: a.level }, a.row ? h("button", { onclick: () => select(a.row) }, h("b", {}, who), " ", what) : h("p", {}, h("b", {}, who), " ", what)); })) : null,
     S.mode === "natural" && T.weather && h("div", { class: "wx" }, T.weather.days.map((d, i) => h("div", {}, h("span", {}, i ? { Pazartesi: "Pzt", Cumartesi: "Cmt" }[dayName(d.date)] ?? dayName(d.date).slice(0, 3) : "Bugün"), weatherIcon(d.icon), h("b", {}, `${nf(d.tmax_c)}°`), h("span", {}, d.rain_mm >= 0.3 ? `${nf(d.rain_mm)} mm` : `${nf(d.tmin_c)}°`)))));
+}
+
+// who needs water and by when; rain is shown but never moves a deadline (nisaba/plan.py says why)
+function planList(plan) {
+  const now = S.twin.as_of, day = iso => ({ 0: "Bu", 1: "Yarın" }[wall(iso).day - wall(now).day] ?? dayName(iso)), all = S.twin.rows.length;
+  const names = g => ({ now: "Şimdi", window: g.window && `${day(g.window.start)} ${g.window.part === "morning" ? "sabah" : "akşam"}`, watch: "Kuruyabilir", fine: "Acelesi yok" })[g.when];
+  const why = g => g.when === "fine" ? `${plan.horizon_hours} saat içinde kurumuyor` : g.when === "watch" ? `en erken ${near(g.by, now)}, gözün üstünde olsun` : !g.by ? "sınırın altında" : `${g.window ? `${hm(g.window.start)}–${hm(g.window.end)} arası serin, ` : ""}en geç ${near(g.by, now)}`;
+  return h("div", { class: "plan" }, plan.groups.map(g => { const due = g.when === "now" || g.when === "window"; return h("section", { class: due ? "due" : g.when }, h("div", {}, h("h2", {}, names(g)), h("small", {}, why(g))), due && h("button", { class: "primary", onclick: () => select(g.rows[0], "water", g.rows) }, "Sula"),
+    g.rows.length === all ? h("p", {}, "bütün karıklar") : h("p", {}, g.rows.map(r => h("button", { "aria-label": `Karık ${r}`, onclick: () => select(r) }, r)))); }),
+    plan.rain && h("p", { class: "rain" }, h("b", {}, `${cap(near(plan.rain.starts, now))} gibi yağmur bekleniyor, ${nf(plan.rain.mm)} mm.`), " Tahmin tutmayabilir, sulamayı buna bakıp erteleme."));
 }
 
 function moistureList() {
@@ -151,8 +162,8 @@ function source(r) {
 }
 
 function rowForm(r) {
-  const n = S.twin.rows.length, err = h("p", { class: "err", role: "alert" }), picker = rowPicker(n, [r.row]), key = uuid(), li = r.last_irrigation, kind = S.form;
-  const per = li ? Math.round(li.litres / (li.rows?.length || n) / 10) * 10 : 100;
+  const n = S.twin.rows.length, err = h("p", { class: "err", role: "alert" }), picker = rowPicker(n, S.rows ?? [r.row]), key = uuid(), li = r.last_irrigation, kind = S.form;
+  const per = (li ? Math.round(li.litres / (li.rows?.length || n) / 10) * 10 : 100) * (S.rows?.length ?? 1);
   const inputs = { water: () => label("Litre, seçili karıkların toplamı", num("litres", per, { required: true })), harvest: () => h("div", { class: "two" }, label("Adet", num("fruit_count", null, { step: 1 })), label("Kilo", num("mass_kg"))), note: () => label("Ne gördün?", h("textarea", { name: "note", rows: 3, required: true })) }[kind]();
   const save = busy(async e => {
     const d = Object.fromEntries([...new FormData(e.target)].filter(([, v]) => v !== "").map(([k, v]) => [k, k === "note" ? v : +v])), rows = picker.value();

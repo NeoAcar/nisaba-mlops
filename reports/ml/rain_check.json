@@ -1,0 +1,47 @@
+{
+  "rain_mm": 10.0,
+  "hours": 48,
+  "mornings_checked": 62,
+  "mornings_with_rain_forecast": 7,
+  "of_these_soil_got_wetter": 2,
+  "spells": 5,
+  "spells_soil_got_wetter": 2,
+  "detail": [
+    {
+      "morning": "2025-02-22",
+      "forecast_mm": 21.1,
+      "soil_rose_by": 0.0
+    },
+    {
+      "morning": "2025-03-17",
+      "forecast_mm": 10.8,
+      "soil_rose_by": 0.0
+    },
+    {
+      "morning": "2025-03-21",
+      "forecast_mm": 35.6,
+      "soil_rose_by": 0.0
+    },
+    {
+      "morning": "2025-03-22",
+      "forecast_mm": 18.9,
+      "soil_rose_by": 2.93
+    },
+    {
+      "morning": "2025-04-15",
+      "forecast_mm": 25.3,
+      "soil_rose_by": 0.0
+    },
+    {
+      "morning": "2025-04-17",
+      "forecast_mm": 44.0,
+      "soil_rose_by": 2.75
+    },
+    {
+      "morning": "2025-04-18",
+      "forecast_mm": 15.1,
+      "soil_rose_by": 0.0
+    }
+  ],
+  "note": "The probe also rises after watering, which the data set does not record, so this is an upper bound."
+}

@@ -126,17 +126,27 @@ def start_background(preload: bool = False) -> threading.Event:
     return stop
 
 
+def stop_on_signal() -> threading.Event:
+    """An event that is set by the first SIGTERM or SIGINT."""
+    stop = threading.Event()
+
+    def request(*_):
+        # One signal is enough: a second one would interrupt this handler. The event is set from a thread, because the
+        # interrupted main thread may hold the event's lock and could then never release it.
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        threading.Thread(target=stop.set).start()
+
+    signal.signal(signal.SIGTERM, request)
+    signal.signal(signal.SIGINT, request)
+    return stop
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    stop = threading.Event()
-    signal.signal(signal.SIGTERM, lambda *_: stop.set())
-    signal.signal(signal.SIGINT, lambda *_: stop.set())
+    stop = stop_on_signal()
     log.info("Worker %s starting", WORKER_NAME)
     serve(stop)
-    # Everything is saved and the database is closed. Leave without waiting for threads of the numeric libraries:
-    # one worker was seen hanging there after it had stopped.
-    logging.shutdown()
-    os._exit(0)
 
 
 if __name__ == "__main__":

@@ -37,7 +37,7 @@ sed -e "s|api:8000|127.0.0.1:$API_PORT|" -e "s|/tmp/nisaba_api_key|$RUN/api_key|
 cp monitoring/alerts.yml "$RUN/"
 set -a; . monitoring/grafana/grafana.env; set +a
 
-trap 'kill 0' EXIT INT TERM
+trap 'trap "" INT TERM; trap - EXIT; kill 0' EXIT INT TERM   # once: the signal comes back to this script too
 "$TOOLS/$PROM/prometheus" --config.file="$RUN/prometheus.yml" --storage.tsdb.path="$RUN/prometheus" \
   --storage.tsdb.retention.time=90d --web.listen-address="127.0.0.1:$PROMETHEUS_PORT" --log.level=warn &
 GF_SERVER_HTTP_ADDR=127.0.0.1 GF_SERVER_HTTP_PORT=$GRAFANA_PORT GF_LOG_LEVEL=warn GF_PATHS_DATA=$RUN/grafana \

@@ -7,7 +7,7 @@ API_PORT=${API_PORT:-8000}
 UI_PORT=${UI_PORT:-8501}
 export NISABA_API_URL=${NISABA_API_URL:-http://localhost:$API_PORT}
 
-trap 'kill 0' EXIT INT TERM
+trap 'trap "" INT TERM; trap - EXIT; kill 0' EXIT INT TERM   # once: the signal comes back to this script too
 $PY -m uvicorn nisaba.api:app --host "${API_HOST:-127.0.0.1}" --port "$API_PORT" &
 $PY -m nisaba.worker &
 $PY -m uvicorn ui.server:app --host "${UI_HOST:-127.0.0.1}" --port "$UI_PORT" &

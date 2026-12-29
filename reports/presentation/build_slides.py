@@ -395,7 +395,7 @@ for i, (a, b) in enumerate((("Why SQLite and one worker?", "One field, a handful
                             ("Does it scale?", "32 users at once: 31 field maps per second with one API process, 108 with four, no errors."),
                             ("Train and serve skew?", "One feature function for both. A test cuts the history at three points and requires identical features."),
                             ("Why KS distance and no p-value?", "Readings hours apart are not independent, so a p-value would raise an alarm almost every day."),
-                            ("How is it tested and shipped?", "86 tests; CI rebuilds the model, starts every container and tries a broken update. Tagged versions are published."),
+                            ("How is it tested and shipped?", "92 tests; CI rebuilds the model, starts every container and tries a broken update. Tagged versions are published."),
                             ("How do you watch the photo models?", "No labels there: photo quality, model confidence and the growers’ corrections."))):
     text(s, L, 1.45 + i * .95, 3.95, .85, a, size=19, bold=True)
     text(s, 4.95, 1.45 + i * .95, 7.65, .9, b, size=18, color="muted")

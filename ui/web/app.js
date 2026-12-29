@@ -4,7 +4,7 @@ import * as field from "./field.js";
 import * as pages from "./pages.js";
 import { openChat } from "./ask.js";
 
-const ROUTES = { tarla: ["Tarla"], gunluk: ["Günlük", pages.diary], fotograflar: ["Fotoğraflar", pages.photos], model: ["Model", pages.model], sistem: ["Sistem", pages.system] };
+const ROUTES = { tarla: ["Tarla"], gunluk: ["Günlük", pages.diary], sezon: ["Sezon", pages.season], fotograflar: ["Fotoğraflar", pages.photos], model: ["Model", pages.model], sistem: ["Sistem", pages.system] };
 let current = null, clock = null, loaded = false, stale = true;
 const ctx = { id: null, changed: () => { stale = true; }, advance: hours => advance({ advance_hours: hours }) };
 
@@ -23,6 +23,7 @@ async function show() {
   if (!home) { field.setActive(false); $("page").className = `page ${key}`; if (moved) { fill($("page"), h("p", { class: "loading" }, "Yükleniyor…")); $("page").scrollTop = 0; } await ROUTES[key][1]($("page"), ctx); return; }
   if (stale) { stale = false; await field.load({ animate: loaded ? 900 : 0 }); loaded = true; $("field").classList.add("ready"); }
   field.setActive(true);
+  if (id) { history.replaceState(null, "", "#/tarla"); field.select(+id); }
 }
 
 async function tick(force) {

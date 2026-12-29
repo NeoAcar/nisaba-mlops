@@ -1,7 +1,10 @@
 """Backup, release number, and that the dashboard only asks for metrics the API really serves."""
 import json
 import re
+import signal
 import sqlite3
+import subprocess
+import sys
 
 from fastapi.testclient import TestClient
 
@@ -40,3 +43,17 @@ def test_dashboard_and_alert_rules_use_existing_metrics():
     used = {name for q in queries for name in re.findall(r"nisaba_\w+", q)}
     assert used and used <= served, used - served
     assert monitoring.WORKER_ALIVE_SECONDS == 30   # the number in the panel description
+
+
+def test_worker_stops_under_a_burst_of_signals():
+    """run_dev.sh used to send its stop signal many times, and the worker locked itself up in the handler."""
+    code = ("from nisaba.worker import stop_on_signal\nstop = stop_on_signal()\nprint('ready', flush=True)\n"
+            "while not stop.is_set(): stop.wait(0.001)")
+    p = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True, cwd=PROJECT_ROOT)
+    try:
+        assert p.stdout.readline() == "ready\n"
+        for _ in range(3000):
+            p.send_signal(signal.SIGTERM)
+        assert p.wait(timeout=15) == 0
+    finally:
+        p.kill()

@@ -95,8 +95,10 @@ turning and ripe tomatoes, sun and shadows follow the field's own time and place
 
 1. **Tarla**: the headline says what needs attention first. The seed plants two problems: row 7's drip line was skipped (the
    forecast says it dries out at about 11:00) and row 7 has a leaf-spot note. **Drag the 48-hour line** (or press play): the
-   sun moves and the soil dries as the model expects, and row 7 crosses the limit. *Nem* and *Hasat* recolour the field.
+   sun moves and the soil dries as the model expects, and row 7 crosses the limit. *Hasat* recolours the field by ripeness, *Sulama* by moisture.
 2. Click row 7, then **Sula**: the watering is saved, the row turns dark and the warning goes away. *Geri al* undoes it.
+   *Sulama* lists which rows need water and by when, with the last cool hours before it. **Sezon** compares the water and
+   the crop of each row: row 7 got half the water of the others.
 3. **Nisaba'ya sor** (needs a DeepSeek key): "Bu sabah 7'de 140 litre suladım", then "Aslında 130 litreydi". The assistant
    saves the event and corrects it; the previous value is kept. *Günlük* shows and edits the same records.
 4. **Fotoğraflar**: add a photo of a row. The worker counts tomatoes and ripeness; correct the count if needed.
@@ -139,6 +141,7 @@ All numbers are in `reports/`; limits and failed ideas are in [docs/DESIGN.md](d
 | `nisaba/worker.py`, `analysis.py` | Job queue with retries; runs photo jobs and the model loop |
 | `nisaba/vision.py`, `registry.py` | Photo models, pinned by revision and SHA-256 |
 | `nisaba/twin.py` | Row-by-row state of the field |
+| `nisaba/plan.py`, `scorecard.py` | Watering plan for 48 hours; water and crop per row this season |
 | `nisaba/records.py`, `media.py`, `estimates.py` | Diary with correction history, photos, quantity and harvest estimates |
 | `nisaba/agent/` | Assistant loop and its 24 tools |
 | `nisaba/monitoring.py`, `monitoring/` | Alerts, `/monitoring`, `/metrics`; Prometheus rules and Grafana dashboard |
@@ -185,7 +188,7 @@ presents them as the same real field.
 ## Tests
 
 ```bash
-.venv/bin/python -m pytest -q -m "not slow"   # 82 tests, no model downloads
+.venv/bin/python -m pytest -q -m "not slow"   # 88 tests, no model downloads
 .venv/bin/python -m pytest -q -m slow         # 4 tests with the real pretrained models
 ```
 

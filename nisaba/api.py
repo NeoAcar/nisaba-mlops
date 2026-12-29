@@ -18,7 +18,7 @@ from fastapi import Depends, FastAPI, File, Form, Header, Query, Request, Upload
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
-from . import (analysis, clock, db, estimates, knowledge, media, moisture_forecast, monitoring, records, registry,
+from . import (analysis, clock, db, estimates, knowledge, media, moisture_forecast, monitoring, records, registry, scorecard,
                sensors, twin, weather, worker)
 from .agent import agent
 from .errors import InvalidInput, NisabaError, NotFound
@@ -159,6 +159,12 @@ def field_status(conn=Depends(get_conn)):
 def field_twin(conn=Depends(get_conn)):
     """Digital twin snapshot: per-row moisture, crop stage, fruit and alerts at the current field time."""
     return twin.snapshot(conn)
+
+
+@app.get("/season")
+def season_so_far(conn=Depends(get_conn)):
+    """Water and crop of each row since transplanting, compared with the other rows."""
+    return scorecard.scorecard(conn)
 
 
 @app.get("/forecast/moisture")

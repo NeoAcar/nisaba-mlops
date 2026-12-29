@@ -73,6 +73,22 @@ function editProfile(p, done) {
     field("Karık sayısı", num("row_count", p.row_count, { step: 1 })), field("Karık uzunluğu (m)", num("row_length_m", p.row_length_m)), field("Karıkta bitki", num("plants_per_row", p.plants_per_row, { step: 1 })), field("Bitkide salkım", num("trusses_per_plant", p.trusses_per_plant))), err, h("button", { class: "primary" }, "Kaydet")));
 }
 
+// ====================================================================== season
+
+export async function season(el) {
+  const S = await get("/season"), rows = S.rows, maxW = Math.max(1, ...rows.map(r => r.water_l)), maxC = Math.max(1, ...rows.filter(r => r.own_evidence).map(r => r.crop_kg));
+  const less = x => `%${nf((1 - x) * 100)}`, base = r => r.photos ? `Ürün tahmini ${r.photos} fotoğrafa dayanıyor` : "Ürün, hasat kayıtlarından";
+  const found = rows.filter(r => r.finding).sort((a, b) => (b.finding === "less_water") - (a.finding === "less_water")).map(r => r.finding === "less_water"
+    ? [r, `Karık ${r.row}, diğer karıklardan ${less(r.water_vs_middle)} az su aldı`, "Damla hattı tıkalı olabilir ya da bir sulama deftere yazılmamıştır."]
+    : [r, `Karık ${r.row}, az su almadığı halde ${less(r.crop_vs_middle)} az ürün veriyor`, `${base(r)}. Emin olmak için bir fotoğraf daha çek, sonra bitkilere bak.`]);
+  const bar = (v, max, cls, off) => off ? h("span", { class: "none" }, off) : h("span", { class: `meter ${cls}` }, h("i", {}, h("em", { style: { width: `${v / max * 100}%` } })), h("b", {}, nf(v)));
+  fill(el, head("Sezon", [S.since && `${dateTr(S.since)} dikiminden beri`, `${S.waterings} sulamada ${nf(S.water_l)} litre su`, S.harvested_kg ? `${nf(S.harvested_kg)} kg hasat` : "henüz hasat yok"].filter(Boolean).join(", ")),
+    found.length ? h("ul", { class: "found" }, found.map(([r, a, b]) => h("li", {}, h("a", { href: `#/tarla/${r.row}` }, h("b", {}, a), h("span", {}, b))))) : h("p", { class: "note calm" }, S.waterings ? "Karıklar arasında göze çarpan bir fark yok." : "Sulama kaydı girdikçe karıklar burada karşılaştırılacak."),
+    h("table", { class: "season" }, h("thead", {}, h("tr", {}, ["Karık", "Aldığı su (litre)", "Verdiği ürün (kg)", S.harvests && "Toplanan (kg)"].filter(Boolean).map(t => h("th", { scope: "col" }, t)))),
+      h("tbody", {}, rows.map(r => h("tr", { class: r.finding ?? "" }, h("th", { scope: "row" }, r.row), h("td", {}, bar(r.water_l, maxW, "water")), h("td", {}, bar(r.crop_kg, maxC, "crop", !r.own_evidence && "fotoğrafı yok")), S.harvests > 0 && h("td", { class: "num" }, r.harvested_kg ? nf(r.harvested_kg, r.harvested_kg % 1 ? 1 : 0) : "–"))))),
+    h("p", { class: "sub" }, "Su, sulama kayıtlarının toplamı; yağmur dahil değil. Verdiği ürün, toplanan ile dalda kalanın tahmini toplamı.", S.harvests_without_weight ? ` ${S.harvests_without_weight} hasat kaydında kilo ya da adet yok, sayılmadı.` : ""));
+}
+
 // ====================================================================== photos
 
 const DISEASE = { Bacterial_spot: "Bakteriyel leke", Early_blight: "Erken yanıklık", Late_blight: "Geç yanıklık", Leaf_Mold: "Yaprak küfü", Septoria_leaf_spot: "Septorya yaprak lekesi", "Spider_mites Two-spotted_spider_mite": "Kırmızı örümcek", Target_Spot: "Hedef leke", Tomato_Yellow_Leaf_Curl_Virus: "Sarı yaprak kıvırcıklık virüsü", Tomato_mosaic_virus: "Mozaik virüsü", healthy: "Sağlıklı" };

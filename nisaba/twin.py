@@ -34,7 +34,7 @@ from statistics import mean, pstdev
 
 import numpy as np
 
-from . import analysis, clock, records, sensors, weather
+from . import analysis, clock, plan, records, sensors, weather
 from .errors import NisabaError
 from .harvest import HARVEST_FDD, degree_days
 
@@ -466,6 +466,7 @@ def snapshot(conn: sqlite3.Connection, as_of: datetime | None = None) -> dict:
                    "mass_source": mass_source},
         "rows": rows_out,
         "moisture_forecast": forecast,
+        "watering_plan": plan.watering_plan(conn, as_of, forecast) if status.get("status") == "ok" else None,
         "alerts": alerts,
         "notes": notes,
         "how_it_works": ("Field average moisture is the sensor; rows differ by row-specific watering. Crop stages "
