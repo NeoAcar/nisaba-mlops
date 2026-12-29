@@ -200,3 +200,9 @@ drying, that bad sensor data stops the loop, that a worse challenger is rejected
 | Abdullah Vefa Yankın | Field data and estimates: records, sensor/weather replay, quantity and first-harvest tools |
 | Mustafa Kerem Bulut | Computer vision and serving: model registry, worker, evaluation, versioned predictions |
 | Emin Acar | Interface and integration: assistant, API, UI, deployment, monitoring, end-to-end tests |
+
+## License
+
+The code is published under the [GNU AGPL 3.0](LICENSE), because the tomato models and the Ultralytics library it uses are.
+The source of a published image is this repository at the tag with the same name. Models, data and documents from others
+keep their own licenses, listed under *Data and models*.

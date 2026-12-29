@@ -9,7 +9,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-COPY params.yaml ./
+COPY params.yaml LICENSE README.md ./
 COPY nisaba ./nisaba
 COPY ui ./ui
 COPY scripts ./scripts
@@ -26,6 +26,9 @@ bad = [m['name'] for m in s if not m['ok'] and not m['optional']]; sys.exit(f'ba
 # Shown by /health, on the dashboard and checked by scripts/deploy.sh.
 ARG VERSION=dev
 ENV NISABA_VERSION=$VERSION
+LABEL org.opencontainers.image.source="https://github.com/NeoAcar/nisaba-mlops" \
+      org.opencontainers.image.version=$VERSION \
+      org.opencontainers.image.licenses="AGPL-3.0-only"
 
 RUN useradd --uid 1000 --create-home nisaba && mkdir -p /data && chown nisaba /data
 USER nisaba
