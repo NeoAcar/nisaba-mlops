@@ -122,13 +122,13 @@ text(s, 8.2, .78, 4.4, 1.2, ["Abdullah Vefa Yankın", "Emin Acar", "Mustafa Kere
 
 # ------------------------------------------------------------------ 2 problem
 s = slide(seconds=40, notes="""
-Every morning a grower asks one question: which row needs water first?
-Today the answer is in the grower's head, a weather app and one soil sensor.
-We turn it into a warning: row 7 is too dry at eleven, if nobody waters. The grower waters at ten, and nothing dries out.
+Nisaba tells the grower one simple thing: row 7 will be too dry at eleven, if nobody waters it.
+Today the grower has to guess this from experience, a weather app and one soil sensor.
+With the warning, the grower waters at ten, and nothing dries out.
 So our business goal, no row dries out unnoticed, becomes a machine learning goal: soil moisture for the next 48 hours, if nobody waters.
 The decision to water stays with the grower.
 """)
-title(s, "Every morning, one question: which row first?")
+title(s, "Row 7 will be too dry at 11:00 if nobody waters")
 picture(s, IMG / "graphical_abstract.png", L, 1.62, w=W, alt="Graphical abstract: a drying row, an early warning, the row watered in time; bad data and unproven models are stopped")
 text(s, L, 5.72, 5.6, 1.2, [[("Business goal", "muted")], "No row dries out unnoticed"], size=22, gap=2)
 text(s, L + 6.05, 5.72, 5.8, 1.2, [[("ML goal", "muted")], "Soil moisture, next 48 h, if nobody waters"], size=22, gap=2)
@@ -330,7 +330,7 @@ for x, head, col, items in ((L, "Built in", "water", (("Privacy", "photos stay o
 s = slide("ink", notes="""
 [DEMO, 5 minutes. App at localhost:8511, dashboard at localhost:3000/d/nisaba, clock at 1 March 08:00, clean database. Backup: demo_backup.mp4.]
 0:00  It is eight in the morning, the 1st of March. Nisaba says: row 7 will be dry at eleven. This is the 48-hour forecast of our model. The sun moves, the soil gets drier, and row 7 crosses the limit.
-0:35  Now the forecast becomes a decision: which row, and by when. Only row 7 needs water this morning. We water it, and the warning is gone.
+0:35  The plan says the same thing in one line: water row 7 before eleven. The other rows are fine. We water it, and the warning is gone.
 1:05  This model went live today. But will it still be good in three weeks? We jump one week ahead. The system is now doing a week of work: it makes forecasts, compares them with the sensor, and checks for drift.  It has trained version 2 by itself. But the grower does not see it. It is in shadow.
 1:50  One more week. Version 2 was better on four days: 0.136 against 0.140. So it went live by itself. And version 3 is now in shadow.
 2:20  Now we break something. Kerem stops the background worker. This is Grafana, our monitoring. Here are the error, the drift and the model versions.  And here it is: worker down, critical alert.
