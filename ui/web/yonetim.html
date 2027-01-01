@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nisaba yönetim</title>
+<meta name="description" content="Nisaba model ve sistem takibi">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/model"><img src="mark.svg" alt="" width="26" height="26">Nisaba yönetim</a>
+  <nav id="nav" aria-label="Sayfalar"></nav>
+  <div class="top-right">
+    <button id="clock" class="quiet" aria-haspopup="dialog" aria-expanded="false" title="Tarla saatini değiştir"></button>
+  </div>
+</header>
+<main class="sheet">
+  <section id="page" class="page"></section>
+</main>
+<div id="toast" role="status"></div>
+<script type="module" src="yonetim.js"></script>
+</body>
+</html>

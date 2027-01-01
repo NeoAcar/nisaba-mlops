@@ -139,7 +139,7 @@ function detail(m, n, done) {
 
 async function finish(job) {
   for (let i = 0; i < 80 && ["queued", "running"].includes(job.status); i++) { await new Promise(r => setTimeout(r, 700)); job = await get(`/jobs/${job.id}`); }
-  if (job.status === "failed") throw new Error("İnceleme tamamlanamadı. Sistem sayfasından yeniden deneyebilirsin."); if (job.status !== "succeeded") toast("İnceleme sürüyor, sonuç gelince burada görünecek."); return job;
+  if (job.status === "failed") throw new Error("Fotoğraf incelenemedi. Biraz sonra yeniden dene."); if (job.status !== "succeeded") toast("İnceleme sürüyor, sonuç gelince burada görünecek."); return job;
 }
 
 export function uploadDialog({ row = null, rows = 12, file = null, done }) {

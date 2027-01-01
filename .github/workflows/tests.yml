@@ -56,7 +56,7 @@ jobs:
           python scripts/bootstrap_assets.py
       - name: Build the image and start all services
         run: |
-          echo "NISABA_API_KEY=ci-secret" > .env
+          printf 'NISABA_API_KEY=ci-secret\nNISABA_ADMIN_KEY=ci-admin\n' > .env
           docker compose up --build --detach --wait --wait-timeout 240
       - name: Smoke test
         run: |
@@ -64,6 +64,9 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/events)" = 401
           curl -sf -H "X-API-Key: ci-secret" localhost:8000/forecast/moisture | python -c "import json,sys; assert json.load(sys.stdin)['source'] == 'trained'"
           curl -sf localhost:8501/healthz
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8501/api/ml/status)" = 403
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-API-Key: ci-secret' localhost:8000/ml/status)" = 401
+          curl -sf localhost:8502/api/ml/status > /dev/null
           curl -sf localhost:8501/api/twin | python -c "import json,sys; assert len(json.load(sys.stdin)['rows']) == 12"
       - name: Monitoring collects the metrics and shows the dashboard
         run: |

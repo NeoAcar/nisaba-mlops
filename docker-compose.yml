@@ -1,7 +1,7 @@
-# docker compose up --build   ->  UI http://localhost:8501, API http://localhost:8000/docs, MLflow http://localhost:5000,
+# docker compose up --build   ->  field http://localhost:8501, operators http://localhost:8502, API http://localhost:8000/docs, MLflow http://localhost:5000,
 #                                 dashboard http://localhost:3000/d/nisaba, Prometheus http://localhost:9090
 # On a farm's machine use scripts/deploy.sh <release>: it runs the published image instead of building one.
-# One image, four roles, plus Prometheus and Grafana. Ports are bound to this machine only; set NISABA_API_KEY in .env before opening them up.
+# One image, five roles, plus Prometheus and Grafana. Ports are bound to this machine only; set NISABA_API_KEY in .env before opening them up.
 x-nisaba: &nisaba
   image: ${NISABA_IMAGE:-nisaba}:${NISABA_TAG:-latest}
   volumes: [nisaba-data:/data]
@@ -37,6 +37,23 @@ services:
     ports: ["127.0.0.1:${UI_PORT:-8501}:8501"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8501/healthz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    depends_on:
+      api: {condition: service_healthy}
+
+  admin:   # the operators' site, on its own port
+    <<: *nisaba
+    command: ["uvicorn", "ui.server:app", "--host", "0.0.0.0", "--port", "8502"]
+    environment:
+      NISABA_UI: admin
+      NISABA_API_URL: http://api:8000
+      NISABA_API_KEY: ${NISABA_API_KEY:-}
+      NISABA_ADMIN_KEY: ${NISABA_ADMIN_KEY:-}
+    ports: ["127.0.0.1:${ADMIN_PORT:-8502}:8502"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8502/healthz')"]
       interval: 10s
       timeout: 5s
       retries: 12

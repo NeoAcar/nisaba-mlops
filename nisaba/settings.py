@@ -71,6 +71,7 @@ class Settings:
 
     api_url: str
     api_key: str
+    admin_key: str
     release: str  # set in the image when it is built; "dev" outside an image
     max_upload_bytes: int = 15 * 1024 * 1024
     torch_threads: int = 4
@@ -107,12 +108,13 @@ def load_settings() -> Settings:
         llm_base_url=_env("NISABA_LLM_BASE_URL", "https://api.deepseek.com"),
         llm_api_key=_env("DEEPSEEK_API_KEY", ""),
         llm_model=_env("NISABA_LLM_MODEL", "deepseek-flash"),  # DeepSeek-V4.1-Flash
-        llm_effort=_env("NISABA_LLM_EFFORT", "high"),  # low | high | max
+        llm_effort=_env("NISABA_LLM_EFFORT", "low"),  # low | high | max
         llm_max_tokens=int(_env("NISABA_LLM_MAX_TOKENS", "8000")),
         llm_max_iterations=int(_env("NISABA_LLM_MAX_ITERATIONS", "12")),
         llm_timeout_seconds=float(_env("NISABA_LLM_TIMEOUT", "120")),
         api_url=_env("NISABA_API_URL", "http://localhost:8000"),
         api_key=_env("NISABA_API_KEY", ""),
+        admin_key=_env("NISABA_ADMIN_KEY", ""),
         release=_env("NISABA_VERSION", "dev"),
         torch_threads=int(_env("NISABA_TORCH_THREADS", "4")),
     )

@@ -239,7 +239,7 @@ def alerts(o: dict) -> list[dict]:
     h, limits = mm["health"], params()["continual"]
     if h and h["error_ratio"] is not None and h["error_ratio"] >= limits["mae_ratio"]:
         add("warning", "model_error", f"Moisture forecast error is {h['error_ratio']:.1f}x the expected "
-                      f"level (v{h['version']}). A challenger is trained automatically; see the Model page.")
+                      f"level (v{h['version']}). A challenger is trained automatically; see the Model page of the operators' site.")
     if h and len(h["drift"]["drifted"]) >= limits["drift_features"]:
         add("info", "model_drift", f"Inputs of the moisture model have shifted since training: "
                       f"{', '.join(h['drift']['drifted'])}.")

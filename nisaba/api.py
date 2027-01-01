@@ -18,7 +18,7 @@ from fastapi import Depends, FastAPI, File, Form, Header, Query, Request, Upload
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
-from . import (analysis, clock, db, estimates, knowledge, media, moisture_forecast, monitoring, records, registry, scorecard,
+from . import (access, analysis, clock, db, estimates, knowledge, media, moisture_forecast, monitoring, records, registry, scorecard,
                sensors, twin, weather, worker)
 from .agent import agent
 from .errors import InvalidInput, NisabaError, NotFound
@@ -80,10 +80,16 @@ OPEN_PATHS = {"/health", "/ready"}
 
 @app.middleware("http")
 async def require_key(request: Request, call_next):
-    """With NISABA_API_KEY set, every route except the health checks needs the X-API-Key header."""
-    key = get_settings().api_key
-    if key and request.url.path not in OPEN_PATHS:
-        if not hmac.compare_digest(request.headers.get("x-api-key", "").encode(), key.encode()):
+    """With NISABA_API_KEY set, every route except the health checks needs the X-API-Key header.
+
+    With NISABA_ADMIN_KEY set, the routes for operators (nisaba/access.py) need that key; it opens all others too.
+    """
+    s, path = get_settings(), request.url.path
+    operator = bool(s.admin_key) and access.operator_only(request.method, path)
+    if path not in OPEN_PATHS and (operator or s.api_key):
+        sent = request.headers.get("x-api-key", "").encode()
+        allowed = [k for k in (s.admin_key, None if operator else s.api_key) if k]
+        if not any([hmac.compare_digest(sent, k.encode()) for k in allowed]):
             return JSONResponse(status_code=401, content={"error": "Missing or wrong X-API-Key", "type": "Unauthorized"})
     return await call_next(request)
 

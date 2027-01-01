@@ -1,6 +1,6 @@
 import json
 
-from nisaba import db, records
+from nisaba import clock, db, records
 from nisaba.agent import agent
 from nisaba.agent.llm import ScriptedLLM
 
@@ -22,7 +22,7 @@ def test_tool_loop_records_and_answers(conn):
     assert records.list_events(conn, "irrigation")[0]["data"]["litres"] == 120
     # The second request carried the tool result and this turn's reasoning
     second = llm.requests[1]
-    assert second[0]["role"] == "system" and "2025-03-01T08:00:00+05:30" in second[0]["content"]
+    assert second[0]["role"] == "system" and "2025-03-01T08:00:00+05:30" in second[1]["content"]
     assert second[-1]["role"] == "tool" and json.loads(second[-1]["content"])["saved"] is True
     assert second[-2]["reasoning_content"] == "record it"
 
@@ -48,16 +48,20 @@ def test_replayed_tool_call_is_idempotent(conn):
     assert len(records.list_events(conn, "irrigation")) == 1
 
 
-def test_history_survives_restart_and_drops_old_reasoning(conn):
+def test_history_survives_restart_and_each_request_extends_the_last(conn):
     cid = agent.new_conversation(conn)
-    agent.chat(conn, cid, "hello", llm=ScriptedLLM([{"content": "Hi", "reasoning_content": "greet"}]))
+    first = ScriptedLLM([{"content": "Hi", "reasoning_content": "greet"}])
+    agent.chat(conn, cid, "hello", llm=first)
+    clock.advance_replay(conn, 6)
     conn.close()
     fresh = db.connect()
     llm = ScriptedLLM([{"content": "Still here"}])
     agent.chat(fresh, cid, "again", llm=llm)
     sent = llm.requests[0]
     assert [m["role"] for m in sent] == ["system", "user", "assistant", "user"]
-    assert "reasoning_content" not in sent[2]
+    assert sent[:2] == first.requests[0]   # the provider's cache only works on an unchanged beginning
+    assert sent[2]["reasoning_content"] == "greet"
+    assert "Current field time" in sent[3]["content"] and "Current field time" not in sent[0]["content"]
     assert [m["content"] for m in agent.transcript(fresh, cid)] == ["hello", "Hi", "again", "Still here"]
     fresh.close()
 

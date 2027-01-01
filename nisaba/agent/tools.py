@@ -134,7 +134,7 @@ def _analyze_photo(ctx: ToolContext, args: dict) -> dict:
                 "analysis": compact_run(analysis.get_run(ctx.conn, job["run_id"]))}
     if job["status"] == "failed":
         return {"status": "failed", "job_id": job["id"], "attempts": job["attempts"], "error": job["last_error"],
-                "note": "No result was produced; do not invent one. The job can be retried from the Sistem page."}
+                "note": "No result was produced; do not invent one. The operators can retry the job."}
     return {"status": job["status"], "job_id": job["id"], "attempts": job["attempts"],
             "last_error": job["last_error"],
             "note": "Still processing; tell the grower it is queued and check again with get_analysis_history."}

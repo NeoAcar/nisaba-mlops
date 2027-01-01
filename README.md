@@ -46,7 +46,8 @@ cp .env.example .env                           # put your DEEPSEEK_API_KEY in .e
 .venv/bin/python scripts/seed_demo.py          # demo history, safe to run twice
 ```
 
-Open http://localhost:8501. Set `API_PORT` / `UI_PORT` if the ports are taken.
+Open http://localhost:8501 for the grower's site and http://localhost:8502 for the operators' site (model versions, system
+health, replay clock). Set `API_PORT` / `UI_PORT` / `ADMIN_PORT` if the ports are taken.
 
 Docker: run the `bootstrap_assets.py` step, then `docker compose up --build`. One image runs four services: API
 (2 processes), worker, UI and the MLflow page (http://localhost:5000). The build fails if a model file was altered.
@@ -88,6 +89,10 @@ hourly table and model v1 are in git, so a clone works without a DVC remote; no 
 `ui/web` is a small web app without a build step (plain JavaScript modules, three.js and fonts included, nothing is loaded
 from other sites). `ui/server.py` serves it and forwards `/api/*` to the REST API, so the API key never reaches the browser.
 
+The two sites are two processes on two ports. The grower's site refuses model rollback, system health and the clock, and with
+`NISABA_ADMIN_KEY` set the API asks for that second key too (`nisaba/access.py`). Both ports only listen on this machine by
+default; there are no user accounts yet, so put a login in front before opening either one.
+
 The field page is a 3D twin drawn from `/twin`: soil shade is each row's moisture, fruit colours are its share of green,
 turning and ripe tomatoes, sun and shadows follow the field's own time and place. The barn, trees and hills are scenery.
 
@@ -102,9 +107,9 @@ turning and ripe tomatoes, sun and shadows follow the field's own time and place
 3. **Nisaba'ya sor** (needs a DeepSeek key): "Bu sabah 7'de 140 litre suladım", then "Aslında 130 litreydi". The assistant
    saves the event and corrects it; the previous value is kept. *Günlük* shows and edits the same records.
 4. **Fotoğraflar**: add a photo of a row. The worker counts tomatoes and ripeness; correct the count if needed.
-5. **Model**: press *7 gün ilerlet* a few times. The worker logs forecasts, scores them against the sensor, notices shifted
+5. Operators' site, **Model**: press *7 gün ilerlet* a few times. The worker logs forecasts, scores them against the sensor, notices shifted
    inputs, trains a challenger, runs it in shadow and promotes or rejects it. *Önceki sürüme dön* undoes a promotion.
-6. **Sistem → Arıza tatbikatı**: break the next photo analysis on purpose. The job retries with backoff and succeeds
+6. Operators' site, **Sistem → Arıza tatbikatı**: break the next photo analysis on purpose. The job retries with backoff and succeeds
    without a duplicate run; after three failures it raises an alert and can be retried by hand.
 7. **Restart**: stop and start `run_dev.sh`; the diary, analyses and conversation are still there.
 

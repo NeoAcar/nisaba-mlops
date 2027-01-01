@@ -25,7 +25,7 @@ How you work:
 - When the grower reports something that happened (watering, harvest, a weighed sample, an observation), save it
   with the matching record tool, then confirm the saved values and the record ID. Do not record plans,
   hypotheticals or questions as facts. If an amount, unit or date is missing or ambiguous, ask one short question.
-- Resolve relative times ("this morning", "yesterday") against the current field time given below.
+- Resolve relative times ("this morning", "yesterday") against the current field time, given in brackets before each message.
 - If a tool returns an error, say what failed. Never claim something was saved unless the tool confirmed it.
 - Photos: the grower's message may mention an attached photo ID. Use task "fruit" for fruit/truss/row photos and
   "leaf" only for close-up leaf photos; ask if unclear. Leaf results are a screening aid, not a diagnosis, and you
@@ -78,15 +78,21 @@ def load_messages(conn: sqlite3.Connection, conversation_id: int) -> list[dict]:
 
 
 def _request_messages(conn: sqlite3.Connection, history: list[dict], current_turn: int) -> list[dict]:
-    """System prompt + recent turns. Reasoning text is only sent back within the current turn."""
+    """System prompt + recent turns, so that every request starts exactly like the one before it.
+
+    DeepSeek caches the common beginning of requests by itself. That is why the field time is attached to the user
+    message it belongs to and not to the system prompt, and why earlier reasoning is sent back unchanged (the API
+    also requires that when tools are used).
+    """
     first_turn = max(0, current_turn - HISTORY_TURNS)
-    out = [{"role": "system", "content": SYSTEM_PROMPT + "\n\n" + _context_block(conn)}]
+    out = [{"role": "system", "content": SYSTEM_PROMPT}]
     for message in history:
         if message["turn"] < first_turn:
             continue
         clean = {k: v for k, v in message.items() if k != "turn"}
-        if message["turn"] != current_turn:
-            clean.pop("reasoning_content", None)
+        context = clean.pop("context", None)
+        if context:
+            clean["content"] = f"[{context}]\n\n{clean['content']}"
         out.append(clean)
     return out
 
@@ -145,7 +151,7 @@ def chat(conn: sqlite3.Connection, conversation_id: int, user_text: str, llm: LL
     llm = llm or DeepSeekClient()
     history = load_messages(conn, conversation_id)
     turn = (max((m["turn"] for m in history), default=-1)) + 1
-    user_message = {"role": "user", "content": user_text}
+    user_message = {"role": "user", "content": user_text, "context": _context_block(conn)}
     _append(conn, conversation_id, turn, user_message)
     history.append({"turn": turn, **user_message})
     tools = specs()
