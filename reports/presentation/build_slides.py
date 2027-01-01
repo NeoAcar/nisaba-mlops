@@ -110,35 +110,41 @@ def number(s, x, y, w, big, small, color="ink", size=54):
 
 
 # ------------------------------------------------------------------ 1 title
-s = slide(seconds=20, notes="""
-Good morning. We are Vefa, Emin and Kerem, and this is Nisaba.
-It warns a tomato grower before a row dries out. And it notices when its own model is wrong.
+s = slide(seconds=25, notes="""
+Good morning. We are Vefa, Emin and Kerem, and this is Nisaba: smart monitoring for a tomato field.
+It brings everything about the field together in one place, and it checks its own model after release.
 This picture is not a drawing. It is our live field page.
 """)
 picture(s, IMG / "hero.jpg", 0, 0, w=13.333, alt="The 3D field of Nisaba at sunrise")
 text(s, L, .55, 8, 1.2, "Nisaba", size=72, font=HEAD).name = "Title"
-text(s, L, 1.78, 8.6, 1, "Warns a tomato grower before a row dries out,\nand notices when its own model is wrong".split("\n"), size=24)
+text(s, L, 1.78, 8.6, 1, "Smart monitoring for a tomato field,\nwith a model that is checked after release".split("\n"), size=24)
 text(s, 8.2, .78, 4.4, 1.2, ["Abdullah Vefa Yankın", "Emin Acar", "Mustafa Kerem Bulut", [("YZV 448E MLOps", "muted")]], size=17, align="r")
 
 # ------------------------------------------------------------------ 2 problem
-s = slide(seconds=40, notes="""
-Nisaba tells the grower one simple thing: row 7 will be too dry at eleven, if nobody waters it.
-Today the grower has to guess this from experience, a weather app and one soil sensor.
-With the warning, the grower waters at ten, and nothing dries out.
-So our business goal, no row dries out unnoticed, becomes a machine learning goal: soil moisture for the next 48 hours, if nobody waters.
-The decision to water stays with the grower.
+s = slide(seconds=45, notes="""
+A grower's information is scattered: a soil sensor, a weather app, a few photos, and a lot of memory.
+Nisaba puts it on one map of the field, row by row.
+It forecasts soil moisture and plans the watering. It counts fruit and checks leaves from photos. It estimates the harvest, and an assistant answers questions from the records.
+The photo and language models are ready-made. The moisture model is ours, so we built the full MLOps cycle around it. That is our main topic today.
 """)
-title(s, "Row 7 will be too dry at 11:00 if nobody waters")
-picture(s, IMG / "graphical_abstract.png", L, 1.62, w=W, alt="Graphical abstract: a drying row, an early warning, the row watered in time; bad data and unproven models are stopped")
-text(s, L, 5.72, 5.6, 1.2, [[("Business goal", "muted")], "No row dries out unnoticed"], size=22, gap=2)
-text(s, L + 6.05, 5.72, 5.8, 1.2, [[("ML goal", "muted")], "Soil moisture, next 48 h, if nobody waters"], size=22, gap=2)
+title(s, "Everything about the field, on one map")
+ROWS = [("Soil moisture", "Forecast for the next 48 hours", "our own model"), ("Watering", "The latest time to water each row", "from the forecast"),
+        ("Fruit", "Counted and graded for ripeness from photos", "pretrained model"), ("Leaves", "First check for disease from photos", "pretrained model"),
+        ("Harvest and season", "Estimated harvest, water and crop per row", "from the records"), ("Assistant", "Answers questions from the records", "pretrained model")]
+rect(s, L - .25, 1.68, W + .5, .8, "soft")
+for i, (what, does, source) in enumerate(ROWS):
+    y, c = 1.68 + i * .8, "water" if i == 0 else "ink"
+    text(s, L, y, 3.2, .8, what, size=24, color=c, font=HEAD, anchor="middle")
+    text(s, L + 3.3, y, 6, .8, does, size=20, anchor="middle")
+    text(s, L + 9.2, y, 2.63, .8, source, size=18, color="water" if i == 0 else "muted", align="r", anchor="middle")
 
 # ------------------------------------------------------------------ 3 product
-s = slide("frame", seconds=25, notes="""
+s = slide("frame", seconds=35, notes="""
 [Click the video, it runs 16 seconds.]
-This is the grower's screen. We drag the forecast line, the sun moves, and the soil dries as our model expects.
-Darker soil is wetter. Row 7 crosses the limit at eleven and turns orange.
-You will see it live in the demo. But how do we keep this warning reliable after release?
+This is the grower's screen. We play the forecast, the sun moves, and the soil dries as our model expects.
+Nisaba says: row 7 will be too dry at eleven, if nobody waters. The grower still has time to act.
+So the model has one job: soil moisture for the next 48 hours, if nobody waters.
+But how do we keep this warning reliable after release?
 """)
 title(s, "The field dries on screen before it dries outside")
 if (IMG / "play.mp4").is_file():
