@@ -110,10 +110,10 @@ def number(s, x, y, w, big, small, color="ink", size=54):
 
 
 # ------------------------------------------------------------------ 1 title
-s = slide(seconds=15, notes="""
+s = slide(seconds=20, notes="""
 Good morning. We are Vefa, Emin and Kerem, and this is Nisaba.
-It warns a tomato grower before a row dries out. And, because this is an MLOps course: it notices when its own model is wrong.
-What you see is not a drawing. It is our live field page, drawn from the system's data.
+It warns a tomato grower before a row dries out. And it notices when its own model is wrong.
+This picture is not a drawing. It is our live field page.
 """)
 picture(s, IMG / "hero.jpg", 0, 0, w=13.333, alt="The 3D field of Nisaba at sunrise")
 text(s, L, .55, 8, 1.2, "Nisaba", size=72, font=HEAD).name = "Title"
@@ -121,12 +121,12 @@ text(s, L, 1.78, 8.6, 1, "Warns a tomato grower before a row dries out,\nand not
 text(s, 8.2, .78, 4.4, 1.2, ["Abdullah Vefa Yankın", "Emin Acar", "Mustafa Kerem Bulut", [("YZV 448E MLOps", "muted")]], size=17, align="r")
 
 # ------------------------------------------------------------------ 2 problem
-s = slide(seconds=45, notes="""
+s = slide(seconds=40, notes="""
 Every morning a grower asks one question: which row needs water first?
-Today the answer is in the grower's head, a weather app and one soil probe.
-We turn it into a warning: row 7 is too dry at eleven if nobody waters. The grower waters at ten, and nothing dries out.
-So the business goal, no row dries out unnoticed, becomes a machine learning goal: soil moisture for the next 48 hours, if nobody waters.
-We did not build a "water now" classifier. Nobody has those labels, and the decision should stay with the grower.
+Today the answer is in the grower's head, a weather app and one soil sensor.
+We turn it into a warning: row 7 is too dry at eleven, if nobody waters. The grower waters at ten, and nothing dries out.
+So our business goal, no row dries out unnoticed, becomes a machine learning goal: soil moisture for the next 48 hours, if nobody waters.
+The decision to water stays with the grower.
 """)
 title(s, "Every morning, one question: which row first?")
 picture(s, IMG / "graphical_abstract.png", L, 1.62, w=W, alt="Graphical abstract: a drying row, an early warning, the row watered in time; bad data and unproven models are stopped")
@@ -134,11 +134,11 @@ text(s, L, 5.72, 5.6, 1.2, [[("Business goal", "muted")], "No row dries out unno
 text(s, L + 6.05, 5.72, 5.8, 1.2, [[("ML goal", "muted")], "Soil moisture, next 48 h, if nobody waters"], size=22, gap=2)
 
 # ------------------------------------------------------------------ 3 product
-s = slide("frame", seconds=35, notes="""
+s = slide("frame", seconds=25, notes="""
 [Click the video, it runs 16 seconds.]
 This is the grower's screen. We drag the forecast line, the sun moves, and the soil dries as our model expects.
-The shade of the soil is moisture. The colour of the fruit is ripeness. Row 7 crosses the limit at eleven o'clock and turns orange.
-You will see it live in the demo. Now: how do we keep this warning trustworthy after release?
+Darker soil is wetter. Row 7 crosses the limit at eleven and turns orange.
+You will see it live in the demo. But how do we keep this warning reliable after release?
 """)
 title(s, "The field dries on screen before it dries outside")
 if (IMG / "play.mp4").is_file():
@@ -146,13 +146,12 @@ if (IMG / "play.mp4").is_file():
     m._element.nvPicPr.cNvPr.set("descr", "Video: the 48 hour forecast played on the 3D field")
 
 # ------------------------------------------------------------------ 4 labels
-s = slide(seconds=60, notes="""
-Production models usually have a label problem. We are lucky: the sensor grades us.
-The line is one real forecast from the 5th of March. The dots are what the probe measured afterwards. This is a typical one, not our best.
-So every forecast gets a score within 48 hours, for free, and everything you will see next stands on that.
-But free labels have a bias. If somebody waters or it rains, the question "if nobody waters" has no answer, so we give no label. That is 11 percent.
-And we split by time. A label may be used for training only after the moment it was really known.
-The data is EcoIrrigate: two farms in Kolkata, 21 thousand readings, replayed as if it were live.
+s = slide(seconds=50, notes="""
+Most models in production have a label problem. We are lucky: the sensor gives us the answer.
+The line is one real forecast from the 5th of March. The dots are what the sensor measured later.
+So every forecast gets a score within 48 hours, for free.
+But free labels have a bias. If somebody waters, or it rains, our question has no answer, so we give no label. That is 11 percent of the forecasts.
+The data is EcoIrrigate: two farms in Kolkata, 21 thousand readings. We replay it as if it were live.
 """)
 title(s, "The sensor grades every forecast for free")
 picture(s, IMG / "scored.png", .55, 1.65, w=7.75, alt="A real 48 hour forecast with its range, and the probe readings that followed")
@@ -161,12 +160,13 @@ number(s, 9.0, 3.35, 3.7, "11 %", "of forecasts get no label: somebody watered o
 number(s, 9.0, 5.15, 3.7, "21,312", "readings from two farms, every 15 minutes, replayed as live", size=46)
 
 # ------------------------------------------------------------------ 5 leak
-s = slide("tone", seconds=50, notes="""
-Then we found a leak, in our own product, not in the model.
-The limit for "too dry" was a percentile of the whole sensor file. The whole file includes the future.
-With it, the map said: row 7 is dry. With only the past, the same row is not dry yet. It gets there at eleven.
-The honest version is also the more useful one: a warning you can still act on.
-We fixed it and wrote a test that fails if the limit ever sees the future again. Features have the same kind of test.
+s = slide("tone", seconds=45, notes="""
+Then we found a data leak, in our own product.
+The limit for "too dry" was calculated from the whole sensor file. But the whole file includes the future.
+With it, the map said: row 7 is dry. With only past data, row 7 is not dry yet. It gets there at eleven.
+The honest version is also more useful, because the grower can still act.
+We fixed it, and wrote a test so it cannot come back.
+Now Emin will show the model, and what happens after release.
 """)
 title(s, "Our own product was reading the future")
 for x, fill, lab, big, val, why, col in ((L, "peach", "Before", "“Row 7 is dry”", "Limit 9.82 %", "from the whole sensor file, including readings that had not happened yet", "warn"),
@@ -179,12 +179,12 @@ for x, fill, lab, big, val, why, col in ((L, "peach", "Before", "“Row 7 is dry
 text(s, L, 6.2, W, .6, "The honest number gave the more useful message: a warning that comes in time.", size=22)
 
 # ------------------------------------------------------------------ 6 result
-s = slide(seconds=60, notes="""
-We tried the simplest things first: moisture stays the same, or keeps drying like yesterday.
-Then Chronos-2, a pretrained time series model of 478 megabytes that our product used before. And our own gradient boosted trees, 55 kilobytes.
-On eight weeks after the model was chosen, ours has 25 percent less error than "no change". The interval is 5 to 46 percent.
-Against Chronos-2 we are 19 percent better on paper, but the interval goes from minus 1 to 40. So we do not claim to beat it.
-We claim that a model about 8,700 times smaller is enough. It retrains in seconds, on the farm's own machine.
+s = slide(seconds=45, notes="""
+Thank you. We started with the simplest ideas: moisture stays the same, or it keeps drying like yesterday.
+Then Chronos-2, a large pretrained model of 478 megabytes. And we trained our own small model: boosted trees, 55 kilobytes.
+We tested on eight weeks after the model was chosen. Our error is 25 percent lower than "no change".
+Against Chronos-2 we look 19 percent better, but the uncertainty is large, so we do not claim to beat it.
+We claim that a model about 8,700 times smaller is enough.
 """)
 title(s, "A 55 KB model is enough")
 cd = CategoryChartData()
@@ -215,14 +215,14 @@ number(s, 9.0, 3.62, 3.7, "8,700×", "smaller than Chronos-2")
 text(s, 9.0, 5.42, 3.6, 1.3, ["Better than Chronos-2?", "Not proven: 19 % less error,", "interval −1 to 40 %"], size=19, color="warn")
 
 # ------------------------------------------------------------------ 7 loop
-s = slide("frame", seconds=72, notes="""
-Now the main part of the project. Before release there is one DVC pipeline. MLflow records every run, and our CI rebuilds the model from raw data and fails if the result differs.
-A version that passes is published, and one command installs it at the farm. If it does not start, the old one comes back.
-After release, a worker runs this loop every six hours of field time.
-First it checks the data. Broken data stops everything here. Then it logs the forecast, waits for the probe and scores it.
-If the error grows or the inputs drift, it trains a new model. But that model does not go live. It runs in shadow for at least four days on the same hours.
-Only if it is clearly better, 80 percent probability in a bootstrap over days, it replaces the old one. Otherwise it is rejected. And one click rolls back.
-Why shadow and not an A/B test? One field gives one stream of forecasts. Splitting it would halve our evidence.
+s = slide("frame", seconds=80, notes="""
+Now the main part: what happens around the model.
+Before release we have one DVC pipeline. MLflow records every run. CI rebuilds the model from raw data, and fails if the result is different.
+A tested version is published, and one command installs it at the farm. If it does not start, the old version comes back.
+After release, this loop runs every six hours. First, check the data. If it is broken, stop. Then make a forecast, wait for the sensor, and score it.
+If the error grows or the inputs drift, train a new model. But the new model does not go live. It runs in shadow for at least four days, next to the old one.
+Only if it is clearly better, it replaces the old one. And one click brings the old one back.
+Why not an A/B test? We have one field, so one stream of forecasts. Splitting it would give us half the evidence.
 """)
 title(s, "After release, the work starts")
 names = ["Check\ndata", "Log\nforecast", "Score it with\nthe probe", "Error up or\ninputs drift?", "Train a\nnew model", "Shadow\ntest", "In service"]
@@ -246,22 +246,22 @@ text(s, L, 1.75, W, .8, [[("Before release  ", "muted"), ("one DVC pipeline, run
 
 # ------------------------------------------------------------------ 8 season
 s = slide(seconds=45, notes="""
-Here are eight weeks of that loop. On top, the error per day: blue is our model, grey is "nothing changes".
-Below, every version. A dotted line means shadow test, a solid bar means in service.
-The system trained nine new models by itself. Three went live. Six were rejected and no grower ever saw them.
-(If asked about "12 of 16" on the picture before: that counts the weekly schedule too, 7 models with 6 rejected.)
-And look at the 21st of April. The soil lost 5.6 points in a day after a soaking. No method saw it coming. Three days make 58 percent of April's error.
+Here are eight weeks of this loop. On top is the error per day: blue is our model, grey is "no change".
+Below is every model version. Dotted means shadow test, solid means in service.
+The system trained nine new models by itself. Three went live. Six were rejected.
+Look at the 21st of April: the soil lost 5.6 points in one day. No method saw it coming. Three days make 58 percent of April's error.
+Now Kerem will show what happens when things go wrong.
 """)
 title(s, "Eight weeks in service: 9 new models, 3 went live")
 picture(s, IMG / "season.png", .55, 1.5, w=12.2, alt="Daily error for eight weeks above; below, when each model version was in shadow test, in service or rejected")
 
 # ------------------------------------------------------------------ 9 sabotage
 s = slide("tone", seconds=55, notes="""
-Is the shadow test worth it? With healthy models: no difference, the error was the same without it. That surprised us.
-So we treated it like insurance and caused two accidents. Neither raises an error message.
-In the first, somebody types 2.5 instead of 0.25 in the watering filter. In the second, only the last 20 days are loaded.
-Without the shadow test, growers would get forecasts 8 and 4 percent worse for a week. With it, both models were stopped.
-To be fair: it also rejected the healthy model of that day. It does not recognise mistakes. It turns away everything that is not clearly better.
+Is the shadow test worth it? With healthy models it made no difference. That surprised us.
+So we thought of it as insurance, and we caused two accidents on purpose.
+In the first, somebody types 2.5 instead of 0.25 in a filter. In the second, only the last 20 days of data are loaded. There is no error message in either case.
+Without the shadow test, forecasts would be 8 and 4 percent worse for a week. With it, both models were stopped.
+To be fair, it also rejected the healthy model of that day. It does not find mistakes. It stops everything that is not clearly better.
 """)
 title(s, "Is the shadow test worth it?")
 text(s, L, 1.42, W, .5, "We planted two mistakes in the training of 15 March to find out", size=22, color="muted")
@@ -275,11 +275,11 @@ text(s, L, 4.95, W, 2, [[("No error message in either case. ", "ink", True), ("T
                         [("With healthy models the error is the same without it. It is insurance.", "muted")]], size=22, gap=9)
 
 # ------------------------------------------------------------------ 10 broken data
-s = slide(seconds=40, notes="""
-One more accident: a gateway update starts to send Fahrenheit instead of Celsius.
-To a drift detector this looks like a dramatic change of climate, and the usual answer to drift is: retrain. You would teach the model nonsense.
-So the data check comes first. The next check, three hours later, stopped forecasts and training and raised one alert.
-When a clean day had passed, it started again by itself. Nothing was trained on the broken readings.
+s = slide(seconds=30, notes="""
+One more accident: after an update, the sensor sends Fahrenheit instead of Celsius.
+This looks like drift, and the usual answer to drift is to retrain. Then the model would learn nonsense.
+So the data check comes first. Three hours later it stopped forecasts and training, and raised one alert.
+After one clean day, it started again by itself.
 """)
 title(s, "Broken data is not drift")
 text(s, L, 1.55, W, .5, "Drill: the sensor gateway sends Fahrenheit for two days", size=22, color="muted")
@@ -294,12 +294,12 @@ for h, t, up in ((9, ["10 March, 09:00", "units change"], True), (57, ["12 March
 text(s, L, 6.25, W, .6, [[("0", "water", True), (" trainings on broken readings, because the data check runs before the drift check", "ink")]], size=22)
 
 # ------------------------------------------------------------------ 11 what did not work
-s = slide("tone", seconds=50, notes="""
-Four things we expected to help did not.
-Weather made the model worse. Temperature climbs with the season, so the model keeps meeting values it has never seen. We monitor weather now, but the model does not read it.
-Automatic retraining gained about one percent, which is within noise. We chose stable inputs, so there was little to repair. A weekly schedule is as good as our triggers.
-Compressing the leaf model to a quarter of its size changed the diagnosis on 2 of 15 photos. We kept the big one.
-And we blamed April's error on the rain, until the data showed three days of extreme drainage.
+s = slide("tone", seconds=35, notes="""
+Some things we expected to help did not.
+Weather data made the model worse. Temperature rises with the season, so the model meets values it has never seen.
+Automatic retraining gained about one percent, which is within noise.
+And a compressed leaf model gave a different diagnosis on 2 of 15 photos, so we kept the big one.
+We know this only because we measured it.
 """)
 title(s, "What we expected to help, and did not")
 for i, (a, b, c) in enumerate((("0.194 → 0.214", "Weather as input", "raised the error: every week brings unseen temperatures"),
@@ -311,14 +311,12 @@ for i, (a, b, c) in enumerate((("0.194 → 0.214", "Weather as input", "raised t
     text(s, 4.75, yy, 7.9, .9, [[(b, "ink", True)], [(c, "muted")]], size=20, anchor="middle")
 
 # ------------------------------------------------------------------ 12 responsible use
-s = slide(seconds=50, notes="""
-Where should you trust it, and where not?
-Photos stay on the farm's own machine and lose their GPS position. The chat provider sees only text, and everything else works without it.
-Nisaba never gives a dose of water or pesticide. The grower decides and can correct every photo result.
-A changed model file is not opened, because it could run code.
-And the limits. It knows two farms, one city and one season. Other soils will get worse forecasts, but the live error will show it.
-In our test season no row dried out without water, so we could count false warnings, 5 in 220, but we have not proven a caught one.
-Now let us show it to you.
+s = slide(seconds=45, notes="""
+So where can you trust it?
+Photos stay on the farm's own machine, and their location is removed. Nisaba never gives a dose of water or pesticide. The grower decides.
+But there are limits. The model knows two farms, one city and one season. On other soils it will be worse, but the live error will show it.
+And in our test season no row dried out without water. So we counted false warnings, 5 in 220, but we have not yet caught a real one.
+Now let us show you the system live.
 """)
 title(s, "Where to trust it, and where not yet")
 for x, head, col, items in ((L, "Built in", "water", (("Privacy", "photos stay on the farm, without GPS"), ("People", "no doses; the grower decides"),
@@ -330,13 +328,16 @@ for x, head, col, items in ((L, "Built in", "water", (("Privacy", "photos stay o
 
 # ------------------------------------------------------------------ 13 demo
 s = slide("ink", notes="""
-[DEMO, 5 minutes. The app is already open at localhost:8511 and the dashboard at localhost:3000/d/nisaba, clock at 1 March 08:00, clean database. Backup: demo_backup.mp4.]
-1. Tarla: press play. "This is our model's 48 hour forecast." Then Karık 7'yi sula, Kaydet. (60 s)
-2. Model: 7 gün ilerlet, twice. "v2 trained itself, runs in shadow, then goes live." (60 s)
-3. Terminal: stop the worker. Grafana tab (localhost:3000/d/nisaba) after 40 s: "Worker DOWN, critical. And the field page still works." (60 s)
-4. Model: 7 gün ilerlet, start the worker. "It catches up on the week it missed." (50 s)
-5. Ask the room: "v3's error is 0.145, the old one's is 0.145. Would you deploy it?" Then show: rejected. Roll back. (50 s)
-If one step takes longer than 40 seconds, switch to the video.
+[DEMO, 5 minutes. App at localhost:8511, dashboard at localhost:3000/d/nisaba, clock at 1 March 08:00, clean database. Backup: demo_backup.mp4.]
+0:00  It is eight in the morning, the 1st of March. Nisaba says: row 7 will be dry at eleven. This is the 48-hour forecast of our model. The sun moves, the soil gets drier, and row 7 crosses the limit.
+0:35  Now the forecast becomes a decision: which row, and by when. Only row 7 needs water this morning. We water it, and the warning is gone.
+1:05  This model went live today. But will it still be good in three weeks? We jump one week ahead. The system is now doing a week of work: it makes forecasts, compares them with the sensor, and checks for drift.  It has trained version 2 by itself. But the grower does not see it. It is in shadow.
+1:50  One more week. Version 2 was better on four days: 0.136 against 0.140. So it went live by itself. And version 3 is now in shadow.
+2:20  Now we break something. Kerem stops the background worker. This is Grafana, our monitoring. Here are the error, the drift and the model versions.  And here it is: worker down, critical alert.
+2:50  But the grower's page still works. One broken part does not stop the product.
+3:05  While the worker is down, another week passes. Now we start it again. It catches up step by step, and nothing is lost. Meanwhile, a question for you. Version 3 has an error of 0.145. The current model has 0.145. Would you put version 3 live?
+3:55  The system said no. Version 3 is not clearly better: the probability is 63 percent, and we ask for 80.
+4:10  And if we are still wrong, one click brings the old version back. Version 1 is in service again.
 """)
 picture(s, IMG / "night.jpg", 0, 0, w=13.333, alt="The field at night")
 text(s, L, .5, 8, 1.1, "Live demo", size=60, color="white", font=HEAD).name = "Title"
@@ -345,7 +346,7 @@ text(s, L, 1.58, 11.5, .6, "Three weeks in the life of the product, in five minu
 # ------------------------------------------------------------------ 14 close
 s = slide(notes="""
 Training the model was the small part. The product is everything that notices when the model is wrong, stops bad data and keeps weak models out.
-The code, the data and the report are on GitHub. Thank you. We are happy to take questions.
+The code, the data and the report are on GitHub. Thank you. We are happy to take your questions.
 [Leave this slide on during the questions. Backup slides follow.]
 """)
 picture(s, IMG / "sunset.jpg", 0, 0, w=13.333, alt="The field at sunset")
@@ -406,4 +407,4 @@ for i, s in enumerate(prs.slides, 1):
 prs.core_properties.title, prs.core_properties.author = "Nisaba: final presentation", "Abdullah Vefa Yankın, Emin Acar, Mustafa Kerem Bulut"
 prs.save(HERE / "nisaba_presentation.pptx")
 words = sum(len(s.notes_slide.notes_text_frame.text.split()) for s in list(prs.slides)[:12])
-print(f"{len(prs.slides)} slides, talk {clock // 60}:{clock % 60:02d}, about {words} words of script = {words / 135:.1f} min at 135 words/min")
+print(f"{len(prs.slides)} slides, talk {clock // 60}:{clock % 60:02d}, about {words} words of script = {words / 120:.1f} min at 120 words/min")
