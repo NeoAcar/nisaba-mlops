@@ -33,7 +33,7 @@ def test_api_asks_for_the_operator_key(conn, monkeypatch):
     api._local.__dict__.clear()
 
 
-@pytest.mark.parametrize("site, status, title", [("", 403, "<title>Nisaba</title>"), ("admin", 502, "<title>Nisaba yönetim</title>")])
+@pytest.mark.parametrize("site, status, title", [("", 403, "<title>Nisaba</title>"), ("admin", 502, "<title>Nisaba operations</title>")])
 def test_growers_site_refuses_operator_requests(monkeypatch, site, status, title):
     import ui.server
     monkeypatch.setenv("NISABA_UI", site)

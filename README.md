@@ -4,7 +4,7 @@ YZV 448E MLOps (Fall 2026) · Abdullah Vefa Yankın · Emin Acar · Mustafa Kere
 
 A grower decides every day which row to water, whether a leaf spot matters and when to harvest. The evidence is
 scattered over memory, a few photos, one soil sensor and a weather app. Nisaba keeps it in one place, shows the field
-as a map, warns **before** a row gets too dry and answers questions in Turkish from the field's own records.
+as a map, warns **before** a row gets too dry and answers questions, in English or Turkish, from the field's own records.
 
 This is an MLOps project: the work is in the system around the models. How the design follows from the course topics,
 with measurements and what did not work, is in **[docs/DESIGN.md](docs/DESIGN.md)**.
@@ -98,18 +98,18 @@ turning and ripe tomatoes, sun and shadows follow the field's own time and place
 
 ## Demo walkthrough
 
-1. **Tarla**: the headline says what needs attention first. The seed plants two problems: row 7's drip line was skipped (the
+1. **Field**: the headline says what needs attention first. The seed plants two problems: row 7's drip line was skipped (the
    forecast says it dries out at about 11:00) and row 7 has a leaf-spot note. **Drag the 48-hour line** (or press play): the
-   sun moves and the soil dries as the model expects, and row 7 crosses the limit. *Hasat* recolours the field by ripeness, *Sulama* by moisture.
-2. Click row 7, then **Sula**: the watering is saved, the row turns dark and the warning goes away. *Geri al* undoes it.
-   *Sulama* lists which rows need water and by when, with the last cool hours before it. **Sezon** compares the water and
+   sun moves and the soil dries as the model expects, and row 7 crosses the limit. *Harvest* recolours the field by ripeness, *Watering* by moisture.
+2. Click row 7, then **Water**: the watering is saved, the row turns dark and the warning goes away. *Undo* undoes it.
+   *Watering* lists which rows need water and by when, with the last cool hours before it. **Season** compares the water and
    the crop of each row: row 7 got half the water of the others.
-3. **Nisaba'ya sor** (needs a DeepSeek key): "Bu sabah 7'de 140 litre suladım", then "Aslında 130 litreydi". The assistant
-   saves the event and corrects it; the previous value is kept. *Günlük* shows and edits the same records.
-4. **Fotoğraflar**: add a photo of a row. The worker counts tomatoes and ripeness; correct the count if needed.
-5. Operators' site, **Model**: press *7 gün ilerlet* a few times. The worker logs forecasts, scores them against the sensor, notices shifted
-   inputs, trains a challenger, runs it in shadow and promotes or rejects it. *Önceki sürüme dön* undoes a promotion.
-6. Operators' site, **Sistem → Arıza tatbikatı**: break the next photo analysis on purpose. The job retries with backoff and succeeds
+3. **Ask Nisaba** (needs a DeepSeek key): "I watered 140 litres at 7 this morning", then "It was 130 litres". The assistant
+   saves the event and corrects it; the previous value is kept. *Diary* shows and edits the same records.
+4. **Photos**: add a photo of a row. The worker counts tomatoes and ripeness; correct the count if needed.
+5. Operators' site, **Model**: press *Advance 7 days* a few times. The worker logs forecasts, scores them against the sensor, notices shifted
+   inputs, trains a challenger, runs it in shadow and promotes or rejects it. *Roll back* undoes a promotion.
+6. Operators' site, **System → Failure drill**: break the next photo analysis on purpose. The job retries with backoff and succeeds
    without a duplicate run; after three failures it raises an alert and can be retried by hand.
 7. **Restart**: stop and start `run_dev.sh`; the diary, analyses and conversation are still there.
 

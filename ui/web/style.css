@@ -73,7 +73,7 @@ nav a[aria-current]::after{content:"";position:absolute;left:12px;right:12px;bot
 .scene canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline-offset:-4px}
 .scene canvas:active{cursor:grabbing}
 .field:not(.ready) .scene::after{content:"Tarla kuruluyor…";position:absolute;inset:0;display:grid;place-items:center;font:600 20px var(--display);background:#c9dbe4}
-.field.flat .scene::after{content:"Bu tarayıcı üç boyutlu görünümü açamıyor. Karıkları alttan seçebilirsin.";position:absolute;inset:0;display:grid;place-items:center;font:600 18px var(--display);text-align:center;padding:0 20%}
+.field.flat .scene::after{content:"This browser cannot show the 3D view. Choose the rows below.";position:absolute;inset:0;display:grid;place-items:center;font:600 18px var(--display);text-align:center;padding:0 20%}
 .panel{position:absolute;background:var(--sheet);border-radius:14px;padding:18px;border:1px solid rgba(23,32,26,.1)}
 #today{left:14px;top:14px;width:300px;max-height:calc(100% - 212px);overflow:auto;display:grid;gap:12px}
 #today h1+.sub{margin-top:-6px}
@@ -310,7 +310,7 @@ td small{display:block}
 .chip button{border:0;background:none;margin-left:auto;padding:0 10px}
 
 #toast{position:fixed;left:50%;bottom:204px;transform:translate(-50%,12px);background:var(--ink);color:#fff;border-radius:10px;padding:10px 16px;display:flex;gap:14px;align-items:center;opacity:0;pointer-events:none;transition:opacity .16s,transform .16s;z-index:40;max-width:calc(100vw - 24px)}
-body:not([data-page=tarla]) #toast{bottom:24px}
+body:not([data-page=field]) #toast{bottom:24px}
 #toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast button{background:none;border:0;color:#a9d3ff;padding:0;min-height:24px;font-weight:600}
 

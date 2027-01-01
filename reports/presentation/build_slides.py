@@ -334,20 +334,20 @@ for x, head, col, items in ((L, "Built in", "water", (("Privacy", "photos stay o
 
 # ------------------------------------------------------------------ 13 demo
 s = slide("ink", notes="""
-[DEMO, 5 minutes. App at localhost:8511, dashboard at localhost:3000/d/nisaba, clock at 1 March 08:00, clean database. Backup: demo_backup.mp4.]
-0:00  It is eight in the morning, the 1st of March. Nisaba says: row 7 will be dry at eleven. This is the 48-hour forecast of our model. The sun moves, the soil gets drier, and row 7 crosses the limit.
-0:35  The plan says the same thing in one line: water row 7 before eleven. The other rows are fine. We water it, and the warning is gone.
-1:05  This model went live today. But will it still be good in three weeks? We jump one week ahead. The system is now doing a week of work: it makes forecasts, compares them with the sensor, and checks for drift.  It has trained version 2 by itself. But the grower does not see it. It is in shadow.
-1:50  One more week. Version 2 was better on four days: 0.136 against 0.140. So it went live by itself. And version 3 is now in shadow.
-2:20  Now we break something. Kerem stops the background worker. This is Grafana, our monitoring. Here are the error, the drift and the model versions.  And here it is: worker down, critical alert.
-2:50  But the grower's page still works. One broken part does not stop the product.
-3:05  While the worker is down, another week passes. Now we start it again. It catches up step by step, and nothing is lost. Meanwhile, a question for you. Version 3 has an error of 0.145. The current model has 0.145. Would you put version 3 live?
-3:55  The system said no. Version 3 is not clearly better: the probability is 63 percent, and we ask for 80.
-4:10  And if we are still wrong, one click brings the old version back. Version 1 is in service again.
+[DEMO, 5 minutes. Grower's site localhost:8511, operators' site localhost:8512, dashboard localhost:3000/d/nisaba, clock at 1 March 08:00, clean database. Backup: demo_backup.mp4.]
+0:00  This is the grower's site. It is eight in the morning, the 1st of March. This is the 48-hour forecast of our model. The sun moves, the soil gets drier, and row 7 crosses the limit at eleven.
+0:30  The grower can also just ask. "When will row 7 dry out?" The assistant does not guess. It calls our forecast model, and it says: today, at about eleven.
+0:55  Now the grower waters the row, and tells the assistant: 120 litres. It saves this in the diary. Look at the field: row 7 is darker, and the warning is gone.
+1:25  Next, a photo from row 4. One model finds the fruit, a second one grades the ripeness. Fifteen tomatoes: two ripe, one turning, twelve green. The photo stays on the farm's machine, and the grower can correct the number.
+2:05  Now our own site. The grower does not see this. The forecast model went live today. Is it still good next week? We jump seven days. The system makes forecasts, compares them with the sensor, and checks for drift. It trained version 2 by itself. It is in shadow, so the grower does not see it yet.
+2:55  One more week. Version 2 was better on four days: 0.136 against 0.140. So it went live by itself.
+3:20  One last thing: programs crash. We stop the background program that checks the model. Our dashboard shows it at once: worker down, critical alert.
+3:50  The grower's page still works. We start the program again, and it continues where it stopped.
+4:05  And if a new model disappoints us, one click brings the old one back.
 """)
 picture(s, IMG / "night.jpg", 0, 0, w=13.333, alt="The field at night")
 text(s, L, .5, 8, 1.1, "Live demo", size=60, color="white", font=HEAD).name = "Title"
-text(s, L, 1.58, 11.5, .6, "Three weeks in the life of the product, in five minutes", size=24, color="white")
+text(s, L, 1.58, 11.5, .6, "Two weeks in the life of the product, in five minutes", size=24, color="white")
 
 # ------------------------------------------------------------------ 14 close
 s = slide(notes="""

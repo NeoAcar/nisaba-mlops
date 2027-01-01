@@ -17,8 +17,8 @@ from ..errors import Unavailable
 from ..settings import get_settings
 
 RETRY_STATUS = {429, 500, 502, 503, 504}
-OUTAGE = ("Asistan şu an yanıt veremiyor. Tarla haritası, tahminler, günlük ve fotoğraf analizi çalışmaya devam "
-          "ediyor; kayıtlarını Günlük sayfasından girebilirsin.")
+OUTAGE = ("The assistant cannot answer right now. The field map, forecasts, diary and photo checks keep working; "
+          "you can enter your records on the Diary page.")
 
 log = logging.getLogger("nisaba.llm")
 

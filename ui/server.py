@@ -77,7 +77,7 @@ async def forward(path: str, request: Request):
 
 @app.get("/", include_in_schema=False)
 def start_page():
-    return FileResponse(WEB / ("yonetim.html" if ADMIN else "index.html"))
+    return FileResponse(WEB / ("admin.html" if ADMIN else "index.html"))
 
 
 app.mount("/", StaticFiles(directory=WEB, html=True), name="web")

@@ -86,5 +86,5 @@ def test_provider_outage_is_explained_to_the_grower_and_logged_for_operators(con
     conversation = agent.new_conversation(conn)
     with pytest.raises(Unavailable) as caught:
         agent.chat(conn, conversation, "Merhaba", llm=client)
-    assert "Insufficient" not in str(caught.value) and "Tarla haritası" in str(caught.value)
+    assert "Insufficient" not in str(caught.value) and "field map" in str(caught.value)
     assert "Insufficient Balance" in monitoring.llm_summary(conn)["last_error"]

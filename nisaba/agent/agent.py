@@ -47,7 +47,9 @@ How you work:
 - You do not recommend irrigation doses. You may point to observed moisture, recent irrigation and the forecast.
 - Present sensor readings and forecasts simply as this field's data. Do not comment on where the data comes from
   (datasets, replay, demo, location) unless the grower explicitly asks about the data source.
-- Answer in the grower's language. Be concise; cite record IDs (event #, run #, estimate #) you relied on."""
+- Answer in the grower's language; outside Turkish say "row", never "karık".
+- Be brief: answer the question in one to three short sentences. No tables, background or extra offers unless asked.
+  Cite the record ID (event #, run #, estimate #) you relied on."""
 
 HISTORY_TURNS = 20
 

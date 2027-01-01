@@ -35,7 +35,7 @@ def main() -> None:
 
     api.post("/clock", json={"now": "2025-03-01T08:00:00"}).raise_for_status()
     api.patch("/field/profile", json={"changes": {
-        "name": "Domates tarlası", "cultivar": "New Girl", "transplant_date": "2025-01-10",
+        "name": "Tomato field", "cultivar": "New Girl", "transplant_date": "2025-01-10",
         "area_m2": 600, "row_count": 12, "row_length_m": 40, "plants_per_row": 100,
         "trusses_per_plant": 6}}).raise_for_status()
     for when, litres in IRRIGATIONS:
@@ -46,9 +46,9 @@ def main() -> None:
                                                       "data": {"litres": litres, "method": "drip", "rows": rows}})
     post("/events", "seed-weight", json={"kind": "sample_weight", "occurred_at": "2025-02-28T10:00",
                                          "data": {"sampled_fruit_count": 10, "total_mass_g": 1180,
-                                                  "note": "3. karıktan 10 domates tartıldı"}})
+                                                  "note": "10 tomatoes from row 3"}})
     post("/events", "seed-obs", json={"kind": "observation", "occurred_at": "2025-02-28T10:05",
-                                      "data": {"note": "Alt yapraklarda koyu kahverengi lekeler var",
+                                      "data": {"note": "Dark brown spots on the lower leaves",
                                                "rows": [7]}})
     jobs = []
     for i in range(6):

@@ -8,7 +8,7 @@ builds on, what we decided, the evidence, and what did not work. Numbers come fr
 
 | Who | Wants | So the system must |
 |---|---|---|
-| Grower | To know which row needs water, early enough to act | Warn before the review level is reached, in plain Turkish, on a map |
+| Grower | To know which row needs water, early enough to act | Warn before the review level is reached, in plain words, on a map |
 | Farm adviser | To trust and check a number | Show where it came from: records, photo, model version |
 | Operator (us) | To sleep at night | Notice failures without labels from the field, and undo a bad release in one click |
 
@@ -88,7 +88,7 @@ within a day, and no method saw it coming. These days cause 58 % of April's erro
 - **From forecast to a decision.** The watering plan turns the forecast into a deadline per row and the last cool hours before
   it, never an amount. We wanted it to say "wait, rain is coming" and checked that first (`scripts/check_rain_forecast.py`): of
   5 spells with 10 mm or more in the forecast, the soil got wetter in 2. So rain is shown but moves no deadline.
-- **Comparing rows** (*Sezon*): the crop is compared only for rows with a photo or harvest of their own. One photo is weak
+- **Comparing rows** (*Season*): the crop is compared only for rows with a photo or harvest of their own. One photo is weak
   evidence, so the page says how many there are and asks for another one.
 
 ## 5. Serving (W07, W08)

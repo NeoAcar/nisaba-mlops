@@ -1,34 +1,34 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nisaba</title>
-<meta name="description" content="Domates tarlasının canlı dijital ikizi">
+<meta name="description" content="The live digital twin of a tomato field">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#/tarla"><img src="mark.svg" alt="" width="26" height="26">Nisaba</a>
-  <nav id="nav" aria-label="Sayfalar"></nav>
+  <a class="brand" href="#/field"><img src="mark.svg" alt="" width="26" height="26">Nisaba</a>
+  <nav id="nav" aria-label="Pages"></nav>
   <div class="top-right">
     <span id="clock" class="clock"></span>
-    <button id="ask" class="primary" aria-label="Nisaba’ya sor">Nisaba’ya sor</button>
+    <button id="ask" class="primary" aria-label="Ask Nisaba">Ask Nisaba</button>
   </div>
 </header>
 <main class="sheet">
-  <section id="field" class="field" aria-label="Tarla">
-    <div class="scene"><canvas id="canvas" aria-label="Tarlanın üç boyutlu görünümü. Karık seçmek için alttaki numaraları kullanabilirsin."></canvas><div id="pins" aria-hidden="true"></div><div id="tip" aria-hidden="true"></div></div>
-    <div id="modes" class="seg" role="group" aria-label="Görünüm"></div>
+  <section id="field" class="field" aria-label="Field">
+    <div class="scene"><canvas id="canvas" aria-label="Three-dimensional view of the field. Use the numbers below to choose a row."></canvas><div id="pins" aria-hidden="true"></div><div id="tip" aria-hidden="true"></div></div>
+    <div id="modes" class="seg" role="group" aria-label="View"></div>
     <aside id="today" class="panel"></aside>
     <aside id="row" class="panel" hidden></aside>
     <div id="dock" class="panel"></div>
   </section>
   <section id="page" class="page" hidden></section>
 </main>
-<aside id="chat" class="drawer" aria-label="Nisaba’ya sor" hidden></aside>
+<aside id="chat" class="drawer" aria-label="Ask Nisaba" hidden></aside>
 <div id="toast" role="status"></div>
 <script type="module" src="app.js"></script>
 </body>
